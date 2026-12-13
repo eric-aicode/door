@@ -417,8 +417,8 @@
 
       <div class="card">
         <h3>
-          <span>📋 最近 10 筆操作時間紀錄</span>
-          <span style="font-size:0.74rem;color:var(--muted);">台灣時間 (斷電保留)</span>
+          <span id="logCountTitle">📋 開關門時間紀錄 (0 / 100)</span>
+          <span style="font-size:0.72rem;color:var(--muted);">Wi-Fi 100筆・藍牙 10筆</span>
         </h3>
         <div class="log-list" id="logList">
           <div class="hint">尚無開關門操作紀錄。</div>
@@ -750,6 +750,7 @@
     function renderLogs(logs) {
       const el = $('logList');
       const arr = Array.isArray(logs) ? logs : [];
+      $('logCountTitle').textContent = `📋 開關門時間紀錄 (${arr.length} / 100)`;
       if (arr.length === 0) {
         el.innerHTML = '<div class="hint">尚無開關門操作紀錄。</div>';
         return;
