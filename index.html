@@ -161,15 +161,6 @@
     .strip-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.94rem; }
     .strip-event { color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 600; }
     .strip-meta { color: var(--muted); font-size: 0.84rem; flex-shrink: 0; }
-    .strip-bridge {
-      display: none; align-items: center; justify-content: space-between; gap: 6px;
-      font-size: 0.78rem; color: #94a3b8;
-      padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.07);
-    }
-    .strip-bridge.show { display: flex; }
-    .sig-good { color: #6ee7b7; font-weight: 700; }
-    .sig-mid  { color: #fcd34d; font-weight: 700; }
-    .sig-weak { color: #fda4af; font-weight: 700; }
     .progress-wrap { display: none; flex-direction: column; gap: 5px; }
     .progress-wrap.show { display: flex; }
     .progress-bar { width: 100%; height: 8px; border-radius: 999px; background: rgba(15, 23, 42, 0.7); overflow: hidden; }
@@ -370,10 +361,6 @@
         <div class="strip-main">
           <span class="strip-event" id="eventText">待機中｜等待控制器同步...</span>
           <span class="strip-meta" id="metaCfg">10.0s / 0.6s</span>
-        </div>
-        <div class="strip-bridge admin-only" id="bridgeStrip">
-          <span id="bridgeWifiText">🪟 窗邊：--</span>
-          <span id="bridgeEspText">↔ 車庫：--</span>
         </div>
         <div class="progress-wrap" id="progressWrap">
           <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -836,25 +823,6 @@
       });
     }
 
-    function rssiBadgeHtml(rssi) {
-      if (typeof rssi !== 'number' || rssi >= 0 || rssi <= -99) return '<span style="color:#94a3b8;">等待中</span>';
-      const cls = rssi >= -70 ? 'sig-good' : (rssi >= -82 ? 'sig-mid' : 'sig-weak');
-      return `<span class="${cls}">${rssi} dBm</span>`;
-    }
-
-    function applyBridgeData(b) {
-      const el = $('bridgeStrip');
-      if (!el) return;
-      if (!b || b.online === false) {
-        el.classList.remove('show');
-        return;
-      }
-      el.classList.add('show');
-      const tag = b.takeover ? '（備援中）' : '';
-      $('bridgeWifiText').innerHTML = `🪟 窗邊Wi-Fi${tag}：${rssiBadgeHtml(b.wifiRssi)}`;
-      $('bridgeEspText').innerHTML  = `↔ 車庫：${rssiBadgeHtml(b.espRssi)}`;
-    }
-
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
@@ -894,14 +862,9 @@
       if (data.event) $('eventText').textContent = data.event;
 
       if (mode === 'wifi' && data.mqtt) {
-        if (data.via === 'ESPNOW') {
-          const er = (typeof data.espRssi === 'number' && data.espRssi < 0) ? ` (${data.espRssi} dBm)` : '';
-          setBadge('ok', 'ESP-NOW 備援' + er);
-        } else {
-          const ssidPart = data.curSsid ? ` · ${data.curSsid}` : ' 已連線';
-          const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
-          setBadge('ok', 'Wi-Fi' + ssidPart + rssiStr);
-        }
+        const ssidPart = data.curSsid ? ` · ${data.curSsid}` : ' 已連線';
+        const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
+        setBadge('ok', 'Wi-Fi' + ssidPart + rssiStr);
       }
 
       const rem = data.remainMs || 0;
@@ -967,10 +930,9 @@
       const topicStatus = `shutter/${appCfg.deviceId}/status`;
       const topicLogs   = `shutter/${appCfg.deviceId}/logs`;
       const topicOnline = `shutter/${appCfg.deviceId}/online`;
-      const topicBridge = `shutter/${appCfg.deviceId}/bridge`;
 
       mqttClient.on('connect', () => {
-        mqttClient.subscribe([topicStatus, topicLogs, topicOnline, topicBridge]);
+        mqttClient.subscribe([topicStatus, topicLogs, topicOnline]);
         setBadge('warn', '雲端已連，等待裝置...');
         mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
       });
@@ -985,8 +947,6 @@
           try { applyStatusData(JSON.parse(str)); } catch {}
         } else if (topic === topicLogs) {
           try { renderLogs(JSON.parse(str)); } catch {}
-        } else if (topic === topicBridge) {
-          try { applyBridgeData(JSON.parse(str)); } catch {}
         }
       });
 

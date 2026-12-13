@@ -1,4 +1,4 @@
-const CACHE_NAME = 'home-shutter-pwa-v21';
+const CACHE_NAME = 'home-shutter-pwa-v22';
 const CORE_ASSETS = [
   './',
   './index.html',
