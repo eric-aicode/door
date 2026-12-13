@@ -1,9 +1,26 @@
 {
+  "id": "./",
   "name": "我家鐵捲門控制器",
   "short_name": "鐵捲門",
-  "start_url": "./index.html",
+  "description": "Wi-Fi 遠端 + 藍牙 BLE 雙模鐵捲門控制器",
+  "start_url": "./",
+  "scope": "./",
   "display": "standalone",
   "background_color": "#0f172a",
   "theme_color": "#0f172a",
-  "orientation": "portrait"
+  "orientation": "portrait",
+  "icons": [
+    {
+      "src": "icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
 }

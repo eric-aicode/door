@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f172a" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <link rel="icon" type="image/png" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
   <title>我家鐵捲門｜Wi-Fi + 藍牙雙模控制</title>
   <style>
@@ -251,7 +253,10 @@
   <div class="app">
     <div class="header">
       <div class="title">🏠 我家鐵捲門</div>
-      <button class="icon-btn" id="btnToggleSettings">⚙️ 設定</button>
+      <div style="display:flex;gap:8px;">
+        <button class="icon-btn" id="btnInstallPwa" style="display:none;background:#10b981;border-color:#10b981;color:#fff;font-weight:600;">📲 安裝</button>
+        <button class="icon-btn" id="btnToggleSettings">⚙️ 設定</button>
+      </div>
     </div>
 
     <!-- 模式切換 -->
@@ -764,6 +769,26 @@
       if (!ssid) return alert('請輸入家中 2.4GHz Wi-Fi 名稱');
       sendCommand('SET_WIFI', { ssid, pass }, true);
       alert('已傳送新 Wi-Fi 設定給 ESP32，請稍候數秒自動連線！');
+    };
+
+    // 註冊離線 Service Worker 與 Android 一鍵安裝 PWA 按鈕
+    let deferredInstallPrompt = null;
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => {
+        navigator.serviceWorker.register('./sw.js').catch(() => {});
+      });
+    }
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredInstallPrompt = e;
+      $('btnInstallPwa').style.display = 'inline-block';
+    });
+    $('btnInstallPwa').onclick = async () => {
+      if (!deferredInstallPrompt) return;
+      deferredInstallPrompt.prompt();
+      const { outcome } = await deferredInstallPrompt.userChoice;
+      if (outcome === 'accepted') $('btnInstallPwa').style.display = 'none';
+      deferredInstallPrompt = null;
     };
 
     // 初始化表單數值並自動連線
