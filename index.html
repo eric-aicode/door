@@ -538,12 +538,23 @@
             </div>
           </div>
           <div class="field">
+            <label>Wi-Fi 發射功率（斷線會自動安全退檔）</label>
+            <select id="selTxPwr">
+              <option value="8">8.5 dBm（省電最穩）</option>
+              <option value="11">11 dBm（中低功率）</option>
+              <option value="15" selected>15 dBm（推薦甜蜜點）</option>
+              <option value="17">17 dBm（高功率穿牆）</option>
+              <option value="19">19.5 dBm（滿功率最大距離）</option>
+            </select>
+          </div>
+          <div class="field">
             <label>四路繼電器觸發極性</label>
             <select id="selActiveLow">
               <option value="false">高電位觸發 (Active-HIGH)</option>
               <option value="true">低電位觸發 (Active-LOW)</option>
             </select>
           </div>
+          <button class="btn-action btn-amber" id="btnPushAdvHw">寫入功率與極性到 ESP32</button>
           <button class="btn-action btn-subtle" id="btnSaveAdv">套用進階連線設定</button>
 
           <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);width:100%;margin:2px 0;" />
@@ -825,6 +836,7 @@
         $('lblJogSec').textContent = `${jsec} 秒`;
       }
       if (typeof data.activeLow === 'boolean') $('selActiveLow').value = String(data.activeLow);
+      if (data.txPwr && $('selTxPwr')) $('selTxPwr').value = String(data.txPwr);
       if (Array.isArray(data.users)) renderUsers(data.users);
 
       $('metaCfg').textContent = `${(latestCloseMs / 1000).toFixed(1)}s / ${(latestJogMs / 1000).toFixed(1)}s`;
@@ -1173,13 +1185,16 @@
       if (mode === 'wifi') connectMqtt();
     };
 
-    $('btnPushHwCfg').onclick = () => {
+    function pushHwConfig() {
       const closeMs = Math.round(Number($('rngCloseSec').value) * 1000);
       const jogMs   = Math.round(Number($('rngJogSec').value) * 1000);
       const activeLow = $('selActiveLow').value === 'true';
-      sendCommand('SET_CFG', { closeMs, jogMs, activeLow }, true);
-      closeSettings();
-    };
+      const txPwr = Number($('selTxPwr').value) || 15;
+      sendCommand('SET_CFG', { closeMs, jogMs, activeLow, txPwr }, true);
+      closeSubPages();
+    }
+    $('btnPushHwCfg').onclick = pushHwConfig;
+    $('btnPushAdvHw').onclick = pushHwConfig;
 
     $('btnPushWifi').onclick = () => {
       const ssid = $('inEspWifiSsid').value.trim();

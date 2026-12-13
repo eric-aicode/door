@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.1",
+    "version":  "1.0.2",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.1 軟體對調開/停繼電器與實體按鈕腳位，免拆線修正自動停與手機開停",
-    "size":  1470432,
-    "updatedAt":  "2026-12-13 17:20:34"
+    "notes":  "v1.0.2 預設 Wi-Fi 15dBm + 藍牙滿功率 9dBm + 手機調功率 + 斷線自動安全退檔",
+    "size":  1472176,
+    "updatedAt":  "2026-12-13 18:13:58"
 }
