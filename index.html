@@ -167,6 +167,17 @@
       padding-top: 5px; border-top: 1px solid rgba(255, 255, 255, 0.07);
     }
     .strip-bridge.show { display: flex; }
+    .bridge-info { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .btn-en-toggle {
+      padding: 3px 9px; border-radius: 999px; font-size: 0.74rem; font-weight: 700;
+      border: 1px solid rgba(56, 189, 248, 0.45);
+      background: rgba(56, 189, 248, 0.14); color: #7dd3fc;
+      cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-en-toggle.active {
+      border-color: rgba(245, 158, 11, 0.55);
+      background: rgba(245, 158, 11, 0.18); color: #fcd34d;
+    }
     .sig-good { color: #6ee7b7; font-weight: 700; }
     .sig-mid  { color: #fcd34d; font-weight: 700; }
     .sig-weak { color: #fda4af; font-weight: 700; }
@@ -372,8 +383,11 @@
           <span class="strip-meta" id="metaCfg">10.0s / 0.6s</span>
         </div>
         <div class="strip-bridge admin-only" id="bridgeStrip">
-          <span id="bridgeWifiText">🪟 窗邊連主路由：--</span>
-          <span id="bridgeEspText">↔ 車庫：--</span>
+          <div class="bridge-info">
+            <span id="bridgeWifiText">🪟 窗邊：--</span>
+            <span id="bridgeEspText">↔ 車庫：--</span>
+          </div>
+          <button class="btn-en-toggle" id="btnToggleEspNow" type="button">🧪 測ESP-NOW</button>
         </div>
         <div class="progress-wrap" id="progressWrap">
           <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
@@ -727,6 +741,8 @@
     let latestBindUrl = '';
     let currentFwVer = '';
     let cloudFwInfo = null;
+    let currentViaEspNow = false;
+    let currentEnForced = false;
 
     const $ = (id) => document.getElementById(id);
 
@@ -842,6 +858,18 @@
       return `<span class="${cls}">${rssi} dBm</span>`;
     }
 
+    function updateEspNowToggleBtn() {
+      const btn = $('btnToggleEspNow');
+      if (!btn) return;
+      if (currentViaEspNow || currentEnForced) {
+        btn.classList.add('active');
+        btn.textContent = '🔄 切回Wi-Fi';
+      } else {
+        btn.classList.remove('active');
+        btn.textContent = '🧪 測ESP-NOW';
+      }
+    }
+
     function applyBridgeData(b) {
       const el = $('bridgeStrip');
       if (!el || !b) return;
@@ -849,11 +877,13 @@
       if (b.online === false) {
         $('bridgeWifiText').innerHTML = '🪟 窗邊中繼：<span class="sig-weak">離線</span>';
         $('bridgeEspText').textContent = '';
+        if ($('btnToggleEspNow')) $('btnToggleEspNow').style.display = 'none';
         return;
       }
-      const tag = b.takeover ? '（備援中）' : '';
-      $('bridgeWifiText').innerHTML = `🪟 窗邊Wi-Fi${tag}：${rssiBadgeHtml(b.wifiRssi)}`;
-      $('bridgeEspText').innerHTML  = `↔ 車庫：${rssiBadgeHtml(b.espRssi)}`;
+      if ($('btnToggleEspNow')) $('btnToggleEspNow').style.display = 'inline-block';
+      $('bridgeWifiText').innerHTML = `🪟 窗邊：${rssiBadgeHtml(b.wifiRssi)}`;
+      $('bridgeEspText').innerHTML  = `↔車庫：${rssiBadgeHtml(b.espRssi)}`;
+      updateEspNowToggleBtn();
     }
 
     function escapeHtml(s) {
@@ -894,10 +924,14 @@
       $('metaCfg').textContent = `${(latestCloseMs / 1000).toFixed(1)}s / ${(latestJogMs / 1000).toFixed(1)}s`;
       if (data.event) $('eventText').textContent = data.event;
 
+      currentViaEspNow = (data.via === 'ESPNOW');
+      currentEnForced  = (data.enForced === true);
+      updateEspNowToggleBtn();
+
       if (mode === 'wifi' && data.mqtt) {
         if (data.via === 'ESPNOW') {
           const er = (typeof data.espRssi === 'number' && data.espRssi < 0) ? ` (${data.espRssi} dBm)` : '';
-          setBadge('ok', 'ESP-NOW 備援' + er);
+          setBadge('ok', (currentEnForced ? 'ESP-NOW 測試中' : 'ESP-NOW 備援') + er);
         } else {
           const ssidPart = data.curSsid ? ` · ${data.curSsid}` : ' 已連線';
           const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
@@ -1171,6 +1205,13 @@
     $('btnStop').onclick = () => sendCommand('STOP', {}, true);
     $('btnDown').onclick = () => sendCommand('DOWN_AUTO');
     $('btnJog').onclick  = () => sendCommand('JOG_DOWN', {}, true);
+    $('btnToggleEspNow').onclick = () => {
+      if (currentViaEspNow || currentEnForced) {
+        sendCommand('FORCE_ESPNOW', { sec: 0 }, true);
+      } else {
+        sendCommand('FORCE_ESPNOW', { sec: 300 }, true);
+      }
+    };
 
     $('rngCloseSec').oninput = (e) => { $('lblCloseSec').textContent = `${Number(e.target.value).toFixed(1)} 秒`; };
     $('rngJogSec').oninput   = (e) => { $('lblJogSec').textContent   = `${Number(e.target.value).toFixed(1)} 秒`; };

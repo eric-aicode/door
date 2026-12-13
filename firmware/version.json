@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.4",
+    "version":  "1.0.5",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.4: 1Mbps ESP-NOW auto-backup with channel parking \u0026 duplicate-nonce guard",
-    "size":  1491248,
-    "updatedAt":  "2026-12-13 20:03:46"
+    "notes":  "v1.0.5: One-tap manual ESP-NOW test toggle with 5-min auto-revert safety",
+    "size":  1492704,
+    "updatedAt":  "2026-12-13 21:11:45"
 }
