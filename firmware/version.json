@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.0",
+    "version":  "1.0.1",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.0 正式版：Wi-Fi/BLE雙模、白名單權限、100筆紀錄、三鍵實體按鈕、雲端OTA",
+    "notes":  "v1.0.1 軟體對調開/停繼電器與實體按鈕腳位，免拆線修正自動停與手機開停",
     "size":  1470432,
-    "updatedAt":  "2026-12-13 16:42:07"
+    "updatedAt":  "2026-12-13 17:20:34"
 }
