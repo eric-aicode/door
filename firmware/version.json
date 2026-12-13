@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.5",
+    "version":  "1.0.6",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.5: One-tap manual ESP-NOW test toggle with 5-min auto-revert safety",
-    "size":  1492704,
-    "updatedAt":  "2026-12-13 21:11:45"
+    "notes":  "v1.0.6: Fix ESP-NOW ping-pong storm \u0026 msgId deduplication (no false lockout)",
+    "size":  1492928,
+    "updatedAt":  "2026-12-13 21:24:43"
 }
