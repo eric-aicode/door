@@ -862,9 +862,14 @@
       if (data.event) $('eventText').textContent = data.event;
 
       if (mode === 'wifi' && data.mqtt) {
-        const ssidPart = data.curSsid ? ` · ${data.curSsid}` : ' 已連線';
-        const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
-        setBadge('ok', 'Wi-Fi' + ssidPart + rssiStr);
+        if (data.via === 'ESPNOW') {
+          const er = (typeof data.espRssi === 'number' && data.espRssi < 0) ? ` (${data.espRssi} dBm)` : '';
+          setBadge('ok', 'ESP-NOW 備援' + er);
+        } else {
+          const ssidPart = data.curSsid ? ` · ${data.curSsid}` : ' 已連線';
+          const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
+          setBadge('ok', 'Wi-Fi' + ssidPart + rssiStr);
+        }
       }
 
       const rem = data.remainMs || 0;

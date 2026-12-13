@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.3",
+    "version":  "1.0.4",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.3: Dual Wi-Fi auto-failover, zombie-MQTT watchdog, fixed TX power fallback",
-    "size":  1475040,
-    "updatedAt":  "2026-12-13 19:42:01"
+    "notes":  "v1.0.4: 1Mbps ESP-NOW auto-backup with channel parking \u0026 duplicate-nonce guard",
+    "size":  1491248,
+    "updatedAt":  "2026-12-13 20:03:46"
 }
