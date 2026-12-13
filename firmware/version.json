@@ -1,0 +1,7 @@
+{
+    "version":  "1.0.0",
+    "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
+    "notes":  "v1.0.0 正式版：Wi-Fi/BLE雙模、白名單權限、100筆紀錄、三鍵實體按鈕、雲端OTA",
+    "size":  1470432,
+    "updatedAt":  "2026-12-13 16:42:07"
+}

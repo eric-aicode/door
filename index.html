@@ -499,6 +499,19 @@
         <button class="btn-action btn-amber" id="btnPushHwCfg">同步寫入到鐵捲門</button>
       </div>
 
+      <!-- 雲端無線更新韌體 (僅屋主可見！) -->
+      <div class="card admin-only">
+        <h3>
+          <span>🚀 韌體雲端無線更新 (OTA)</span>
+          <span style="font-size:0.8rem;color:#6ee7b7;" id="fwCurrentBadge">目前：--</span>
+        </h3>
+        <div class="hint" id="otaInfoText">點擊「檢查雲端版本」確認 GitHub 是否有新版韌體。（更新期間 Wi-Fi/金鑰/白名單/100 筆紀錄皆完整保留）</div>
+        <div class="row">
+          <button class="btn-action btn-subtle" id="btnCheckOta" style="flex:1;">🔄 檢查更新</button>
+          <button class="btn-action btn-green" id="btnStartOta" style="flex:1.4;">⬇️ 一鍵無線更新</button>
+        </div>
+      </div>
+
       <!-- 進階工程設定 (僅屋主可見且預設折疊) -->
       <details class="adv-box admin-only">
         <summary>
@@ -675,6 +688,8 @@
     let latestCloseMs = 10000;
     let latestJogMs = 600;
     let latestBindUrl = '';
+    let currentFwVer = '';
+    let cloudFwInfo = null;
 
     const $ = (id) => document.getElementById(id);
 
@@ -790,6 +805,10 @@
 
     function applyStatusData(data) {
       if (data.nonce) latestNonce = data.nonce;
+      if (data.ver) {
+        currentFwVer = data.ver;
+        $('fwCurrentBadge').textContent = `目前：v${currentFwVer}`;
+      }
       if (data.closeMs) {
         latestCloseMs = data.closeMs;
         const sec = (latestCloseMs / 1000).toFixed(1);
@@ -1033,7 +1052,38 @@
       }
     }
 
-    $('btnOpenSettings').onclick = openSettings;
+    async function checkCloudOta(silent = false) {
+      try {
+        const res = await fetch('./firmware/version.json?t=' + Date.now(), { cache: 'no-store' });
+        if (!res.ok) throw new Error('尚未發布雲端韌體');
+        const info = await res.json();
+        cloudFwInfo = info;
+        const cur = currentFwVer || '未知';
+        const hasNew = currentFwVer && info.version && info.version !== currentFwVer;
+        $('otaInfoText').innerHTML =
+          `控制器版本：<b>v${escapeHtml(cur)}</b> ｜ 雲端版本：<b>v${escapeHtml(info.version || '--')}</b>` +
+          (hasNew ? ' <span style="color:#6ee7b7;">(有新版可更新！)</span>' : ' (已是最新)') +
+          (info.notes ? `<br/>更新說明：${escapeHtml(info.notes)}` : '');
+      } catch (e) {
+        cloudFwInfo = null;
+        if (!silent) $('otaInfoText').textContent = '目前無法取得雲端版本資訊（請確認網路或尚未發布韌體）。';
+      }
+    }
+
+    $('btnOpenSettings').onclick = () => { openSettings(); if (appCfg.uid === 'admin') checkCloudOta(true); };
+    $('btnCheckOta').onclick = () => checkCloudOta(false);
+    $('btnStartOta').onclick = async () => {
+      await checkCloudOta(true);
+      const binUrl = (cloudFwInfo && cloudFwInfo.url)
+        ? cloudFwInfo.url
+        : 'https://eric-aicode.github.io/door/firmware/firmware.bin';
+      const targetVer = (cloudFwInfo && cloudFwInfo.version) ? `v${cloudFwInfo.version}` : '雲端最新版';
+      if (!confirm(`確定要讓 ESP32 透過 Wi-Fi 無線更新到 ${targetVer} 嗎？\n\n• 更新約需 15～20 秒並自動重開機\n• 更新期間請勿斷電，所有設定與紀錄皆會保留`)) return;
+      const ok = await sendCommand('OTA_UPDATE', { url: binUrl }, true);
+      if (ok) {
+        closeSubPages();
+      }
+    };
     $('btnOpenLogs').onclick = openLogs;
     $('btnBackHome').onclick = closeSubPages;
     $('btnLogsBackHome').onclick = closeSubPages;
