@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.6",
+    "version":  "1.0.7",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.6: Fix ESP-NOW ping-pong storm \u0026 msgId deduplication (no false lockout)",
-    "size":  1492928,
-    "updatedAt":  "2026-12-13 21:24:43"
+    "notes":  "v1.0.7: Remove manual ESP-NOW test mode, clean dual Wi-Fi priority \u0026 spotless UI",
+    "size":  1491632,
+    "updatedAt":  "2026-12-13 21:41:06"
 }
