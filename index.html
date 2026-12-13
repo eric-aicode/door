@@ -53,9 +53,10 @@
       transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s;
     }
     .page-home { transform: translateX(0); opacity: 1; }
-    .page-settings { transform: translateX(100%); opacity: 0; pointer-events: none; }
-    .shell.show-settings .page-home { transform: translateX(-26%); opacity: 0; pointer-events: none; }
+    .page-settings, .page-logs { transform: translateX(100%); opacity: 0; pointer-events: none; }
+    .shell.show-settings .page-home, .shell.show-logs .page-home { transform: translateX(-26%); opacity: 0; pointer-events: none; }
     .shell.show-settings .page-settings { transform: translateX(0); opacity: 1; pointer-events: auto; }
+    .shell.show-logs .page-logs { transform: translateX(0); opacity: 1; pointer-events: auto; }
 
     .top-bar {
       display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
@@ -183,8 +184,23 @@
     .btn-stop { background: linear-gradient(135deg, #e11d48, #fb7185); box-shadow: 0 8px 24px rgba(225, 29, 72, 0.26); }
     .btn-down { background: linear-gradient(135deg, #2563eb, #38bdf8); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.26); }
 
-    .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; }
-    .sub-grid.single-col { grid-template-columns: 1fr; }
+    .sub-grid { display: grid; grid-template-columns: 1fr; gap: 10px; flex-shrink: 0; }
+    .log-list { display: flex; flex-direction: column; gap: 9px; }
+    .log-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 12px 14px; border-radius: 14px;
+      background: rgba(15, 23, 42, 0.58); border: 1px solid rgba(255, 255, 255, 0.09);
+    }
+    .log-left { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .log-badge {
+      font-size: 0.78rem; font-weight: 700; padding: 4px 10px; border-radius: 999px; flex-shrink: 0;
+      background: rgba(56, 189, 248, 0.2); color: #7dd3fc;
+    }
+    .log-badge.open { background: rgba(16, 185, 129, 0.22); color: #6ee7b7; }
+    .log-badge.stop { background: rgba(244, 63, 94, 0.22); color: #fda4af; }
+    .log-badge.auto { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .log-who { font-size: 0.9rem; font-weight: 600; color: #f8fafc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .log-time { font-size: 0.78rem; color: var(--muted); font-variant-numeric: tabular-nums; flex-shrink: 0; }
     .mini-btn {
       background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(12px);
       border-radius: 16px; padding: 13px 10px; color: var(--text); font-size: 0.94rem; font-weight: 600;
@@ -320,6 +336,7 @@
         </div>
         <div class="top-actions">
           <button class="nav-btn install" id="btnInstallPwa">📲 安裝</button>
+          <button class="nav-btn admin-only" id="btnOpenLogs">📋 紀錄</button>
           <button class="nav-btn" id="btnOpenSettings">⚙️ 設定</button>
         </div>
       </div>
@@ -381,15 +398,30 @@
           <span class="ctrl-tag" id="downTag">10.0s</span>
         </button>
 
-        <div class="sub-grid single-col" id="subGrid">
+        <div class="sub-grid" id="subGrid">
           <button class="mini-btn jog" id="btnJog">
             <span>⇣ 補縫微調下壓</span>
             <small id="jogSubLabel">下壓 0.6s 自動停</small>
           </button>
-          <button class="mini-btn aux admin-only" id="btnAux">
-            <span>🔒 CH4 安全鎖</span>
-            <small id="auxSub">目前：關閉</small>
-          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== 獨立操作紀錄頁 ==================== -->
+    <section class="page page-logs">
+      <div class="top-bar">
+        <button class="nav-btn" id="btnLogsBackHome">← 返回控制</button>
+        <div class="settings-title">開關門紀錄</div>
+        <button class="nav-btn" id="btnClearLogs" style="color:#fda4af;border-color:rgba(244,63,94,0.4);">🗑️ 清除</button>
+      </div>
+
+      <div class="card">
+        <h3>
+          <span>📋 最近 10 筆操作時間紀錄</span>
+          <span style="font-size:0.74rem;color:var(--muted);">台灣時間 (斷電保留)</span>
+        </h3>
+        <div class="log-list" id="logList">
+          <div class="hint">尚無開關門操作紀錄。</div>
         </div>
       </div>
     </section>
@@ -596,6 +628,7 @@
     const BLE_SERVICE_UUID = '7b4e0001-9a1c-4f2d-b3e5-8c01a2b3c4d5';
     const BLE_CMD_UUID     = '7b4e0002-9a1c-4f2d-b3e5-8c01a2b3c4d5';
     const BLE_STATUS_UUID  = '7b4e0003-9a1c-4f2d-b3e5-8c01a2b3c4d5';
+    const BLE_LOGS_UUID    = '7b4e0004-9a1c-4f2d-b3e5-8c01a2b3c4d5';
     const STORE_KEY = 'shutter_cfg_v2';
 
     const store = {
@@ -627,18 +660,20 @@
     let bleDevice = null;
     let bleCmdChar = null;
     let bleStatChar = null;
+    let bleLogsChar = null;
     let bleReady = false;
 
     let latestNonce = '';
     let latestCloseMs = 10000;
     let latestJogMs = 600;
-    let latestAuxOn = false;
     let latestBindUrl = '';
 
     const $ = (id) => document.getElementById(id);
 
-    function openSettings()  { $('shell').classList.add('show-settings'); }
-    function closeSettings() { $('shell').classList.remove('show-settings'); }
+    function openSettings()  { $('shell').classList.remove('show-logs'); $('shell').classList.add('show-settings'); }
+    function openLogs()      { $('shell').classList.remove('show-settings'); $('shell').classList.add('show-logs'); }
+    function closeSubPages() { $('shell').classList.remove('show-settings', 'show-logs'); }
+    function closeSettings() { closeSubPages(); }
 
     function setBadge(cls, text) {
       $('connBadge').className = 'status-inline ' + cls;
@@ -651,7 +686,6 @@
       const canUseWifi = isAdmin || !isBound || (appCfg.allowWifi !== false);
 
       $('shell').classList.toggle('is-admin', isAdmin);
-      $('subGrid').classList.toggle('single-col', !isAdmin);
 
       // 若是「僅限藍牙」的家人，直接隱藏 Wi-Fi 分頁並強制鎖定藍牙模式
       if (!canUseWifi) {
@@ -713,6 +747,33 @@
       });
     }
 
+    function renderLogs(logs) {
+      const el = $('logList');
+      const arr = Array.isArray(logs) ? logs : [];
+      if (arr.length === 0) {
+        el.innerHTML = '<div class="hint">尚無開關門操作紀錄。</div>';
+        return;
+      }
+      el.innerHTML = '';
+      arr.forEach((item) => {
+        const act = item.a || '';
+        let cls = '';
+        if (act.includes('開門')) cls = 'open';
+        else if (act.includes('停止')) cls = 'stop';
+        else if (act.includes('自動') || act.includes('補縫')) cls = 'auto';
+        const div = document.createElement('div');
+        div.className = 'log-item';
+        div.innerHTML = `
+          <div class="log-left">
+            <span class="log-badge ${cls}">${escapeHtml(act)}</span>
+            <span class="log-who">${escapeHtml(item.w || '')}</span>
+          </div>
+          <span class="log-time">${escapeHtml(item.t || '')}</span>
+        `;
+        el.appendChild(div);
+      });
+    }
+
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
@@ -735,11 +796,6 @@
         $('lblJogSec').textContent = `${jsec} 秒`;
       }
       if (typeof data.activeLow === 'boolean') $('selActiveLow').value = String(data.activeLow);
-      if (typeof data.auxOn === 'boolean') {
-        latestAuxOn = data.auxOn;
-        $('btnAux').classList.toggle('on', latestAuxOn);
-        $('auxSub').textContent = latestAuxOn ? '目前：已開啟' : '目前：關閉';
-      }
       if (Array.isArray(data.users)) renderUsers(data.users);
 
       $('metaCfg').textContent = `${(latestCloseMs / 1000).toFixed(1)}s / ${(latestJogMs / 1000).toFixed(1)}s`;
@@ -811,10 +867,11 @@
       catch { setBadge('err', 'MQTT 位址錯誤'); return; }
 
       const topicStatus = `shutter/${appCfg.deviceId}/status`;
+      const topicLogs   = `shutter/${appCfg.deviceId}/logs`;
       const topicOnline = `shutter/${appCfg.deviceId}/online`;
 
       mqttClient.on('connect', () => {
-        mqttClient.subscribe([topicStatus, topicOnline]);
+        mqttClient.subscribe([topicStatus, topicLogs, topicOnline]);
         setBadge('warn', '雲端已連，等待裝置...');
         mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
       });
@@ -827,6 +884,8 @@
           else setBadge('err', '鐵捲門離線 (請改藍牙)');
         } else if (topic === topicStatus) {
           try { applyStatusData(JSON.parse(str)); } catch {}
+        } else if (topic === topicLogs) {
+          try { renderLogs(JSON.parse(str)); } catch {}
         }
       });
 
@@ -880,6 +939,16 @@
 
         const initialVal = await bleStatChar.readValue();
         try { applyStatusData(JSON.parse(new TextDecoder().decode(initialVal))); } catch {}
+
+        try {
+          bleLogsChar = await service.getCharacteristic(BLE_LOGS_UUID);
+          await bleLogsChar.startNotifications();
+          bleLogsChar.addEventListener('characteristicvaluechanged', (ev) => {
+            try { renderLogs(JSON.parse(new TextDecoder().decode(ev.target.value))); } catch {}
+          });
+          const initLogs = await bleLogsChar.readValue();
+          try { renderLogs(JSON.parse(new TextDecoder().decode(initLogs))); } catch {}
+        } catch {}
 
         bleReady = true;
         setBadge('ok', '藍牙 BLE 已連線');
@@ -955,7 +1024,12 @@
     }
 
     $('btnOpenSettings').onclick = openSettings;
-    $('btnBackHome').onclick = closeSettings;
+    $('btnOpenLogs').onclick = openLogs;
+    $('btnBackHome').onclick = closeSubPages;
+    $('btnLogsBackHome').onclick = closeSubPages;
+    $('btnClearLogs').onclick = () => {
+      if (confirm('確定要清除所有歷史開關門紀錄嗎？')) sendCommand('CLEAR_LOGS', {}, true);
+    };
     $('btnModeWifi').onclick = () => switchMode('wifi');
     $('btnModeBle').onclick  = () => switchMode('ble');
     $('btnBleConnect').onclick = () => connectBle();
@@ -964,7 +1038,6 @@
     $('btnStop').onclick = () => sendCommand('STOP', {}, true);
     $('btnDown').onclick = () => sendCommand('DOWN_AUTO');
     $('btnJog').onclick  = () => sendCommand('JOG_DOWN', {}, true);
-    $('btnAux').onclick  = () => sendCommand('AUX_TOGGLE', {}, true);
 
     $('rngCloseSec').oninput = (e) => { $('lblCloseSec').textContent = `${Number(e.target.value).toFixed(1)} 秒`; };
     $('rngJogSec').oninput   = (e) => { $('lblJogSec').textContent   = `${Number(e.target.value).toFixed(1)} 秒`; };
