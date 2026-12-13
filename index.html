@@ -69,11 +69,12 @@
       display: grid; place-items: center; font-size: 1.25rem; flex-shrink: 0;
     }
     .brand-info { min-width: 0; }
-    .brand-title { font-size: 1.24rem; font-weight: 800; line-height: 1.18; display: flex; align-items: center; gap: 6px; letter-spacing: 0.04em; }
-    .brand-sub-jp { font-size: 0.96rem; font-weight: 700; color: #fde68a; letter-spacing: 0.14em; line-height: 1.25; margin-top: 1px; }
+    .brand-title { font-size: 1.24rem; font-weight: 800; line-height: 1.18; display: flex; align-items: center; gap: 6px; letter-spacing: 0.04em; white-space: nowrap; }
+    .brand-sub-row { display: flex; align-items: center; gap: 6px; margin-top: 2px; white-space: nowrap; }
+    .brand-sub-jp { font-size: 0.94rem; font-weight: 700; color: #fde68a; letter-spacing: 0.12em; line-height: 1.2; white-space: nowrap; }
     .role-chip {
-      font-size: 0.76rem; font-weight: 700; padding: 2px 8px; border-radius: 999px;
-      background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+      font-size: 0.74rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18); color: #7dd3fc; white-space: nowrap; flex-shrink: 0;
     }
     .role-chip.admin { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
     .role-chip.unbound { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
@@ -97,11 +98,12 @@
       color: var(--text);
       backdrop-filter: blur(12px);
       border-radius: 11px;
-      padding: 8px 12px;
-      font-size: 0.94rem;
+      padding: 7px 10px;
+      font-size: 0.88rem;
       font-weight: 600;
       cursor: pointer;
-      display: inline-flex; align-items: center; gap: 5px;
+      display: inline-flex; align-items: center; gap: 4px;
+      white-space: nowrap;
       transition: transform 0.1s;
     }
     .nav-btn:active { transform: scale(0.95); }
@@ -325,11 +327,11 @@
         <div class="brand">
           <div class="brand-icon">🏠</div>
           <div class="brand-info">
-            <div class="brand-title">
-              <span>王董の家</span>
+            <div class="brand-title"><span>王董の家</span></div>
+            <div class="brand-sub-row">
+              <span class="brand-sub-jp">開門大吉</span>
               <span class="role-chip unbound" id="roleChip">未授權</span>
             </div>
-            <div class="brand-sub-jp">開門大吉</div>
             <div class="status-inline warn" id="connBadge">
               <span class="dot"></span>
               <span id="connText">連線中...</span>
