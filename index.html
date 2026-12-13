@@ -267,9 +267,40 @@
     .admin-only { display: none; }
     .is-admin .admin-only { display: flex; }
     .is-admin details.admin-only { display: block; }
+
+    /* 內建瀏覽器 (LINE / FB) 強制導向 Chrome / Safari 提示遮罩 */
+    .inapp-overlay {
+      display: none; position: fixed; inset: 0; z-index: 999;
+      background: rgba(7, 11, 20, 0.96); backdrop-filter: blur(14px);
+      padding: 28px 22px; flex-direction: column; justify-content: center; align-items: center;
+      text-align: center; gap: 16px;
+    }
+    .inapp-overlay.show { display: flex; }
+    .inapp-card {
+      width: 100%; max-width: 360px; background: rgba(30, 41, 59, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.35); border-radius: 22px;
+      padding: 24px 20px; display: flex; flex-direction: column; gap: 14px;
+    }
+    .inapp-card h2 { margin: 0; font-size: 1.15rem; color: #f8fafc; }
+    .inapp-card p { margin: 0; font-size: 0.88rem; color: #cbd5e1; line-height: 1.55; }
+    .inapp-link {
+      display: block; text-decoration: none; text-align: center;
+      padding: 14px; border-radius: 14px; font-weight: 700; font-size: 0.98rem;
+      background: linear-gradient(135deg, #059669, #34d399); color: #022c22;
+    }
   </style>
 </head>
 <body>
+  <!-- LINE / FB 內建瀏覽器攔截導向畫面 (避免金鑰誤存在 LINE 內部導致 Chrome 沒綁定) -->
+  <div class="inapp-overlay" id="inappOverlay">
+    <div class="inapp-card">
+      <div style="font-size:2.4rem;">🌐</div>
+      <h2>請改用外部瀏覽器開啟</h2>
+      <p id="inappDesc">目前是在 LINE／App 內建瀏覽器中，無法安裝到桌面或使用藍牙，且授權不會同步到正式瀏覽器。</p>
+      <a class="inapp-link" id="btnOpenChromeIntent" href="#" style="display:none;">🚀 一鍵改用 Chrome 開啟</a>
+      <button class="btn-action btn-subtle" id="btnContinueInApp">仍要在此暫時開啟</button>
+    </div>
+  </div>
   <div class="shell" id="shell">
     <!-- ==================== 主控制頁 ==================== -->
     <section class="page page-home">
@@ -745,7 +776,7 @@
           if (raw.d) appCfg.deviceId = raw.d;
           if (raw.m) appCfg.mqttUrl = raw.m;
           store.set(appCfg);
-          history.replaceState(null, '', location.pathname + location.search);
+          history.replaceState(null, '', location.pathname);
           refreshAuthUi();
           const roleDesc = appCfg.uid === 'admin'
             ? '👑 屋主管理模式'
@@ -982,9 +1013,10 @@
         d: appCfg.deviceId,
         m: appCfg.mqttUrl
       });
-      latestBindUrl = `${baseUrl}#bind=${token}`;
+      // 加上 ?openExternalBrowser=1，讓 LINE 點擊後自動跳出並改用手機 Chrome / Safari 開啟！
+      latestBindUrl = `${baseUrl}?openExternalBrowser=1#bind=${token}`;
       const pTxt = allowWifi ? '🌐 Wi-Fi 遠端 + 藍牙' : '🔵 僅限門前藍牙';
-      $('bindResultText').textContent = `✅ 已授權「${name}」（${pTxt}）！請複製下方專屬連結私訊給對方點擊即可綁定。`;
+      $('bindResultText').textContent = `✅ 已授權「${name}」（${pTxt}）！連結已內建 LINE 自動跳外部瀏覽器參數，複製私訊給家人點擊即可。`;
       $('bindResultBox').classList.add('show');
     };
 
@@ -1045,7 +1077,30 @@
       deferredInstallPrompt = null;
     };
 
-    window.addEventListener('load', () => {
+    function checkInAppBrowser() {
+      const ua = navigator.userAgent || '';
+      const isInApp = /Line\/|FBAN|FBAV|Instagram|MicroMessenger|wv\)/i.test(ua);
+      if (!isInApp) return false;
+
+      const isAndroid = /Android/i.test(ua);
+      const isIOS = /iPhone|iPad|iPod/i.test(ua);
+      const overlay = $('inappOverlay');
+      overlay.classList.add('show');
+
+      if (isAndroid) {
+        const cleanHostPath = location.host + location.pathname + location.hash;
+        const intentUrl = `intent://${cleanHostPath}#Intent;scheme=https;package=com.android.chrome;end`;
+        const link = $('btnOpenChromeIntent');
+        link.href = intentUrl;
+        link.style.display = 'block';
+        $('inappDesc').innerHTML = '偵測到目前在 App 內建瀏覽器開啟。<br/>請點擊下方綠色按鈕直接切換到 <b>Chrome</b> 完成授權綁定，才能安裝到桌面與使用藍牙！';
+      } else if (isIOS) {
+        $('inappDesc').innerHTML = '偵測到目前在 App 內建瀏覽器開啟。<br/>請點擊畫面右下角 <b>⋯ / 分享按鈕</b> → 選擇「<b>以預設瀏覽器開啟 (Safari)</b>」完成綁定！<br/><small>(若僅限藍牙，請改用免費 App <b>Bluefy</b> 開啟)</small>';
+      }
+      return true;
+    }
+
+    function bootApp() {
       processHashBind();
       $('inDeviceId').value = appCfg.deviceId;
       $('inMqttUrl').value = appCfg.mqttUrl;
@@ -1055,6 +1110,18 @@
       refreshAuthUi();
       const canUseWifi = (appCfg.uid === 'admin') || !appCfg.uid || (appCfg.allowWifi !== false);
       switchMode(canUseWifi ? 'wifi' : 'ble');
+    }
+
+    $('btnContinueInApp').onclick = () => {
+      $('inappOverlay').classList.remove('show');
+      bootApp();
+    };
+
+    window.addEventListener('load', () => {
+      // 若在 LINE / FB 內建瀏覽器打開，先暫緩消耗 #bind= 連結，讓使用者一鍵跳去 Chrome / Safari 再綁定！
+      if (!checkInAppBrowser()) {
+        bootApp();
+      }
     });
   </script>
 </body>
