@@ -188,6 +188,7 @@
     .btn-down { background: linear-gradient(135deg, #2563eb, #38bdf8); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.26); }
 
     .sub-grid { display: grid; grid-template-columns: 1fr; gap: 10px; flex-shrink: 0; }
+    .is-admin .sub-grid { grid-template-columns: 1fr 1fr; }
     .log-list { display: flex; flex-direction: column; gap: 9px; }
     .log-item {
       display: flex; align-items: center; justify-content: space-between; gap: 10px;
@@ -340,7 +341,6 @@
         </div>
         <div class="top-actions">
           <button class="nav-btn install" id="btnInstallPwa">📲 安裝</button>
-          <button class="nav-btn admin-only" id="btnOpenLogs">📋 紀錄</button>
           <button class="nav-btn" id="btnOpenSettings">⚙️ 設定</button>
         </div>
       </div>
@@ -406,6 +406,10 @@
           <button class="mini-btn jog" id="btnJog">
             <span>⇣ 補縫微調下壓</span>
             <small id="jogSubLabel">下壓 0.6s 自動停</small>
+          </button>
+          <button class="mini-btn admin-only" id="btnOpenLogs" style="border-color:rgba(56,189,248,0.4);">
+            <span>📋 開關門紀錄</span>
+            <small id="logBtnSub">查看最近 100 筆</small>
           </button>
         </div>
       </div>
@@ -755,6 +759,7 @@
       const el = $('logList');
       const arr = Array.isArray(logs) ? logs : [];
       $('logCountTitle').textContent = `📋 開關門時間紀錄 (${arr.length} / 100)`;
+      if ($('logBtnSub')) $('logBtnSub').textContent = arr.length > 0 ? `目前共 ${arr.length} 筆紀錄` : '查看最近 100 筆';
       if (arr.length === 0) {
         el.innerHTML = '<div class="hint">尚無開關門操作紀錄。</div>';
         return;
