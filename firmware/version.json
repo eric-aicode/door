@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.2",
+    "version":  "1.0.3",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.2 預設 Wi-Fi 15dBm + 藍牙滿功率 9dBm + 手機調功率 + 斷線自動安全退檔",
-    "size":  1472176,
-    "updatedAt":  "2026-12-13 18:13:58"
+    "notes":  "v1.0.3: Dual Wi-Fi auto-failover, zombie-MQTT watchdog, fixed TX power fallback",
+    "size":  1475040,
+    "updatedAt":  "2026-12-13 19:42:01"
 }

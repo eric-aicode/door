@@ -559,17 +559,30 @@
 
           <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);width:100%;margin:2px 0;" />
 
+          <div class="hint" style="margin-bottom:2px;">
+            📶 <b>雙 Wi-Fi 自動互補</b>：主 Wi-Fi 與備援 Wi-Fi 任一斷線或連不上雲端時會自動互相切換。
+          </div>
           <div class="row">
             <div class="field" style="flex:1">
-              <label>更換家中 2.4GHz Wi-Fi</label>
-              <input type="text" id="inEspWifiSsid" placeholder="新 SSID" />
+              <label>主 Wi-Fi 名稱 (2.4GHz)</label>
+              <input type="text" id="inEspWifiSsid" placeholder="例如：窗邊中繼" />
             </div>
             <div class="field" style="flex:1">
-              <label>新 Wi-Fi 密碼</label>
-              <input type="password" id="inEspWifiPass" placeholder="Password" />
+              <label>主 Wi-Fi 密碼</label>
+              <input type="password" id="inEspWifiPass" placeholder="不變更可留空" />
             </div>
           </div>
-          <button class="btn-action btn-subtle" id="btnPushWifi">傳送新 Wi-Fi 給 ESP32</button>
+          <div class="row">
+            <div class="field" style="flex:1">
+              <label>備援 Wi-Fi 名稱 (選填)</label>
+              <input type="text" id="inEspWifiSsid2" placeholder="例如：家中主路由" />
+            </div>
+            <div class="field" style="flex:1">
+              <label>備援 Wi-Fi 密碼</label>
+              <input type="password" id="inEspWifiPass2" placeholder="同主密碼可留空" />
+            </div>
+          </div>
+          <button class="btn-action btn-subtle" id="btnPushWifi">傳送雙 Wi-Fi 設定給 ESP32</button>
           <div class="hint">
             💡 <b>iPhone 斷網藍牙</b>：免費裝 <b>Bluefy</b> 瀏覽器開本網址即可離線藍牙開門；Android 用 Chrome 即可直接離線使用。
           </div>
@@ -837,14 +850,21 @@
       }
       if (typeof data.activeLow === 'boolean') $('selActiveLow').value = String(data.activeLow);
       if (data.txPwr && $('selTxPwr')) $('selTxPwr').value = String(data.txPwr);
+      if (typeof data.ssid1 === 'string' && $('inEspWifiSsid') && document.activeElement !== $('inEspWifiSsid') && !$('inEspWifiSsid').value) {
+        $('inEspWifiSsid').value = data.ssid1;
+      }
+      if (typeof data.ssid2 === 'string' && $('inEspWifiSsid2') && document.activeElement !== $('inEspWifiSsid2') && !$('inEspWifiSsid2').value) {
+        $('inEspWifiSsid2').value = data.ssid2;
+      }
       if (Array.isArray(data.users)) renderUsers(data.users);
 
       $('metaCfg').textContent = `${(latestCloseMs / 1000).toFixed(1)}s / ${(latestJogMs / 1000).toFixed(1)}s`;
       if (data.event) $('eventText').textContent = data.event;
 
       if (mode === 'wifi' && data.mqtt) {
+        const ssidPart = data.curSsid ? ` · ${data.curSsid}` : ' 已連線';
         const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
-        setBadge('ok', 'Wi-Fi 已連線' + rssiStr);
+        setBadge('ok', 'Wi-Fi' + ssidPart + rssiStr);
       }
 
       const rem = data.remainMs || 0;
@@ -1197,12 +1217,14 @@
     $('btnPushAdvHw').onclick = pushHwConfig;
 
     $('btnPushWifi').onclick = () => {
-      const ssid = $('inEspWifiSsid').value.trim();
-      const pass = $('inEspWifiPass').value;
-      if (!ssid) return alert('請輸入家中 2.4GHz Wi-Fi 名稱');
-      sendCommand('SET_WIFI', { ssid, pass }, true);
-      alert('已傳送新 Wi-Fi 設定給 ESP32，請稍候數秒自動連線！');
-      closeSettings();
+      const ssid  = $('inEspWifiSsid').value.trim();
+      const pass  = $('inEspWifiPass').value;
+      const ssid2 = $('inEspWifiSsid2').value.trim();
+      const pass2 = $('inEspWifiPass2').value;
+      if (!ssid) return alert('請至少輸入主 Wi-Fi 名稱 (2.4GHz)');
+      sendCommand('SET_WIFI', { ssid, pass, ssid2, pass2 }, true);
+      alert('已傳送雙 Wi-Fi 設定給 ESP32，請稍候數秒自動連線！');
+      closeSubPages();
     };
 
     // PWA 離線 Service Worker + 一鍵安裝
