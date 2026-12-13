@@ -3,394 +3,471 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <meta name="theme-color" content="#0f172a" />
+  <meta name="theme-color" content="#0b1222" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <link rel="icon" type="image/png" href="icon-192.png" />
   <link rel="apple-touch-icon" href="icon-192.png" />
   <link rel="manifest" href="manifest.json" />
-  <title>我家鐵捲門｜Wi-Fi + 藍牙雙模控制</title>
+  <title>我家鐵捲門｜智慧雙模門控</title>
   <style>
     :root {
-      --bg: #0f172a;
-      --card: #1e293b;
-      --card-border: #334155;
       --text: #f8fafc;
       --muted: #94a3b8;
+      --glass: rgba(255, 255, 255, 0.07);
+      --glass-border: rgba(255, 255, 255, 0.12);
+      --accent: #38bdf8;
       --green: #10b981;
-      --red: #ef4444;
-      --blue: #3b82f6;
       --amber: #f59e0b;
-      --purple: #8b5cf6;
+      --red: #f43f5e;
+      --purple: #a78bfa;
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-    body {
+    html, body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", sans-serif;
-      background: var(--bg);
+      height: 100%;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "Noto Sans TC", "PingFang TC", sans-serif;
+      background: radial-gradient(circle at 18% 8%, #1d3557 0%, #0f172a 52%, #070b14 100%);
+      background-attachment: fixed;
       color: var(--text);
-      min-height: 100dvh;
-      display: flex;
-      justify-content: center;
-      padding: 16px;
-    }
-    .app {
-      width: 100%;
-      max-width: 430px;
-      display: flex;
-      flex-direction: column;
-      gap: 14px;
-    }
-    .header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      padding: 4px 2px;
-    }
-    .title { font-size: 1.25rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
-    .icon-btn {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      color: var(--text);
-      border-radius: 12px;
-      padding: 8px 12px;
-      font-size: 0.9rem;
-      cursor: pointer;
-    }
-    .mode-bar {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 8px;
-      background: var(--card);
-      padding: 6px;
-      border-radius: 14px;
-      border: 1px solid var(--card-border);
-    }
-    .mode-btn {
-      border: none;
-      border-radius: 10px;
-      padding: 11px 8px;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      color: var(--muted);
-      background: transparent;
-      transition: all 0.18s;
-    }
-    .mode-btn.active-wifi { background: var(--blue); color: #fff; }
-    .mode-btn.active-ble  { background: var(--purple); color: #fff; }
-
-    .status-card {
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 16px;
-      padding: 14px 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-    .status-top {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      font-size: 0.9rem;
-    }
-    .pill {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      padding: 4px 10px;
-      border-radius: 999px;
-      font-size: 0.8rem;
-      font-weight: 600;
-      background: #334155;
-      color: #cbd5e1;
-    }
-    .dot { width: 8px; height: 8px; border-radius: 50%; background: #64748b; }
-    .pill.ok { background: rgba(16, 185, 129, 0.18); color: #6ee7b7; }
-    .pill.ok .dot { background: var(--green); }
-    .pill.warn { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
-    .pill.warn .dot { background: var(--amber); }
-    .pill.err { background: rgba(239, 68, 68, 0.18); color: #fca5a5; }
-    .pill.err .dot { background: var(--red); }
-
-    .event-text { font-size: 0.92rem; color: #e2e8f0; min-height: 1.3em; }
-    .meta-text  { font-size: 0.78rem; color: var(--muted); display: flex; justify-content: space-between; }
-
-    .progress-wrap {
-      display: none;
-      flex-direction: column;
-      gap: 6px;
-      margin-top: 4px;
-    }
-    .progress-wrap.show { display: flex; }
-    .progress-bar {
-      width: 100%;
-      height: 10px;
-      border-radius: 999px;
-      background: #0f172a;
       overflow: hidden;
     }
-    .progress-fill {
-      height: 100%;
-      width: 0%;
-      background: linear-gradient(90deg, var(--blue), var(--amber));
-      transition: width 0.25s linear;
-    }
-    .progress-label { font-size: 0.85rem; color: #fcd34d; font-weight: 600; text-align: center; }
 
-    .controls {
+    .shell {
+      width: 100%;
+      max-width: 440px;
+      height: 100dvh;
+      margin: 0 auto;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .page {
+      position: absolute;
+      inset: 0;
+      padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px calc(env(safe-area-inset-bottom, 0px) + 16px);
       display: flex;
       flex-direction: column;
       gap: 12px;
+      overflow-y: auto;
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.22s;
     }
-    .btn-main {
-      border: none;
-      border-radius: 18px;
-      padding: 22px 16px;
-      font-size: 1.35rem;
-      font-weight: 700;
-      color: #fff;
+    .page-home { transform: translateX(0); opacity: 1; }
+    .page-settings { transform: translateX(100%); opacity: 0; pointer-events: none; }
+    .shell.show-settings .page-home { transform: translateX(-26%); opacity: 0; pointer-events: none; }
+    .shell.show-settings .page-settings { transform: translateX(0); opacity: 1; pointer-events: auto; }
+
+    .top-bar {
+      display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-shrink: 0;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; min-width: 0; }
+    .brand-icon {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.28);
+      display: grid; place-items: center; font-size: 1.1rem; flex-shrink: 0;
+    }
+    .brand-info { min-width: 0; }
+    .brand-title { font-size: 1.06rem; font-weight: 700; line-height: 1.2; display: flex; align-items: center; gap: 6px; }
+    .role-chip {
+      font-size: 0.68rem; font-weight: 700; padding: 2px 7px; border-radius: 999px;
+      background: rgba(56, 189, 248, 0.18); color: #7dd3fc;
+    }
+    .role-chip.admin { background: rgba(245, 158, 11, 0.22); color: #fcd34d; }
+    .role-chip.unbound { background: rgba(244, 63, 94, 0.2); color: #fda4af; }
+
+    .status-inline {
+      display: inline-flex; align-items: center; gap: 5px;
+      font-size: 0.74rem; color: var(--muted); margin-top: 2px;
+    }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: #64748b; flex-shrink: 0; }
+    .status-inline.ok { color: #6ee7b7; }
+    .status-inline.ok .dot { background: var(--green); box-shadow: 0 0 8px var(--green); }
+    .status-inline.warn { color: #fcd34d; }
+    .status-inline.warn .dot { background: var(--amber); }
+    .status-inline.err { color: #fda4af; }
+    .status-inline.err .dot { background: var(--red); }
+
+    .top-actions { display: flex; align-items: center; gap: 6px; flex-shrink: 0; }
+    .nav-btn {
+      border: 1px solid var(--glass-border);
+      background: var(--glass);
+      color: var(--text);
+      backdrop-filter: blur(12px);
+      border-radius: 11px;
+      padding: 8px 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
       cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 4px;
-      box-shadow: 0 6px 18px rgba(0,0,0,0.28);
-      transition: transform 0.08s, opacity 0.15s;
+      display: inline-flex; align-items: center; gap: 5px;
+      transition: transform 0.1s;
     }
-    .btn-main:active { transform: scale(0.97); }
-    .btn-main:disabled { opacity: 0.45; cursor: not-allowed; }
-    .btn-sub { font-size: 0.82rem; font-weight: 500; opacity: 0.9; }
-
-    .btn-up   { background: linear-gradient(135deg, #059669, #10b981); }
-    .btn-stop { background: linear-gradient(135deg, #dc2626, #ef4444); }
-    .btn-down { background: linear-gradient(135deg, #2563eb, #3b82f6); }
-
-    .sub-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
+    .nav-btn:active { transform: scale(0.95); }
+    .nav-btn.install {
+      background: rgba(16, 185, 129, 0.22);
+      border-color: rgba(16, 185, 129, 0.5);
+      color: #6ee7b7;
+      display: none;
     }
-    .btn-secondary {
-      background: var(--card);
-      border: 1px solid var(--card-border);
+
+    .mode-seg {
+      display: grid; grid-template-columns: 1fr 1fr; gap: 4px; padding: 4px;
+      border-radius: 13px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.09);
+      flex-shrink: 0;
+    }
+    .mode-seg button {
+      border: none; border-radius: 9px; padding: 8px 6px;
+      font-size: 0.86rem; font-weight: 600; cursor: pointer;
+      background: transparent; color: var(--muted); transition: all 0.18s;
+    }
+    .mode-seg button.active-wifi {
+      background: rgba(56, 189, 248, 0.22); color: #e0f2fe;
+      box-shadow: inset 0 0 0 1px rgba(56, 189, 248, 0.4);
+    }
+    .mode-seg button.active-ble {
+      background: rgba(167, 139, 250, 0.24); color: #ede9fe;
+      box-shadow: inset 0 0 0 1px rgba(167, 139, 250, 0.45);
+    }
+
+    .ble-connect-bar {
+      display: none; width: 100%; padding: 10px 12px; border-radius: 12px;
+      border: 1px dashed rgba(167, 139, 250, 0.65);
+      background: rgba(139, 92, 246, 0.15); color: #ddd6fe;
+      font-size: 0.88rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
+    }
+    .ble-connect-bar.show { display: block; }
+
+    .status-strip {
+      background: var(--glass);
+      border: 1px solid var(--glass-border);
+      backdrop-filter: blur(14px);
       border-radius: 14px;
-      padding: 14px 10px;
-      color: var(--text);
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 3px;
+      padding: 9px 13px;
+      display: flex; flex-direction: column; gap: 7px; flex-shrink: 0;
     }
-    .btn-secondary:active { transform: scale(0.97); }
-    .btn-secondary small { font-size: 0.75rem; color: var(--muted); font-weight: 400; }
-    .btn-jog { border-color: rgba(245, 158, 11, 0.5); }
-    .btn-aux.on { border-color: var(--amber); background: rgba(245, 158, 11, 0.14); }
+    .strip-main { display: flex; align-items: center; justify-content: space-between; gap: 8px; font-size: 0.82rem; }
+    .strip-event { color: #e2e8f0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-weight: 500; }
+    .strip-meta { color: var(--muted); font-size: 0.74rem; flex-shrink: 0; }
+    .progress-wrap { display: none; flex-direction: column; gap: 5px; }
+    .progress-wrap.show { display: flex; }
+    .progress-bar { width: 100%; height: 7px; border-radius: 999px; background: rgba(15, 23, 42, 0.7); overflow: hidden; }
+    .progress-fill { height: 100%; width: 0%; background: linear-gradient(90deg, #38bdf8, #34d399); transition: width 0.22s linear; }
+    .progress-label { font-size: 0.78rem; color: #fcd34d; font-weight: 600; text-align: center; }
 
-    .connect-action {
-      width: 100%;
-      padding: 12px;
-      border-radius: 12px;
-      border: 1px dashed var(--purple);
-      background: rgba(139, 92, 246, 0.12);
-      color: #ddd6fe;
-      font-size: 0.95rem;
-      font-weight: 600;
-      cursor: pointer;
-      display: none;
+    .controls { flex: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; }
+    .ctrl-btn {
+      flex: 1; min-height: 78px; border: none; border-radius: 20px; padding: 16px 20px;
+      color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: space-between;
+      transition: transform 0.08s, filter 0.15s;
     }
-    .connect-action.show { display: block; }
+    .ctrl-btn:active { transform: scale(0.97); filter: brightness(1.06); }
+    .ctrl-left { display: flex; align-items: center; gap: 14px; text-align: left; }
+    .ctrl-ico {
+      width: 48px; height: 48px; border-radius: 15px; background: rgba(255, 255, 255, 0.2);
+      display: grid; place-items: center; font-size: 1.35rem; flex-shrink: 0;
+    }
+    .ctrl-title { font-size: 1.3rem; font-weight: 700; display: block; letter-spacing: 0.04em; }
+    .ctrl-sub { font-size: 0.8rem; opacity: 0.9; display: block; margin-top: 2px; }
+    .ctrl-tag { font-size: 0.76rem; font-weight: 700; padding: 5px 11px; border-radius: 999px; background: rgba(0, 0, 0, 0.22); }
 
-    /* 設定面板 */
-    .panel {
-      display: none;
-      background: var(--card);
-      border: 1px solid var(--card-border);
-      border-radius: 16px;
-      padding: 16px;
-      flex-direction: column;
-      gap: 14px;
+    .btn-up   { background: linear-gradient(135deg, #059669, #34d399); box-shadow: 0 8px 24px rgba(16, 185, 129, 0.26); }
+    .btn-stop { background: linear-gradient(135deg, #e11d48, #fb7185); box-shadow: 0 8px 24px rgba(225, 29, 72, 0.26); }
+    .btn-down { background: linear-gradient(135deg, #2563eb, #38bdf8); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.26); }
+
+    .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; }
+    .mini-btn {
+      background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(12px);
+      border-radius: 16px; padding: 13px 10px; color: var(--text); font-size: 0.94rem; font-weight: 600;
+      cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 3px;
+      transition: transform 0.08s;
     }
-    .panel.show { display: flex; }
-    .panel h3 { margin: 0; font-size: 1rem; color: #e2e8f0; border-bottom: 1px solid var(--card-border); padding-bottom: 8px; }
-    .field { display: flex; flex-direction: column; gap: 6px; }
-    .field label { font-size: 0.84rem; color: var(--muted); display: flex; justify-content: space-between; }
-    .field input[type="text"],
-    .field input[type="password"],
-    .field select {
-      width: 100%;
-      padding: 10px 12px;
-      border-radius: 10px;
-      border: 1px solid var(--card-border);
-      background: #0f172a;
-      color: var(--text);
-      font-size: 0.95rem;
+    .mini-btn:active { transform: scale(0.96); }
+    .mini-btn small { font-size: 0.74rem; color: var(--muted); font-weight: 400; }
+    .mini-btn.jog { border-color: rgba(245, 158, 11, 0.42); }
+    .mini-btn.aux.on { border-color: var(--amber); background: rgba(245, 158, 11, 0.16); }
+
+    /* ================= 獨立設定頁 ================= */
+    .settings-title { font-size: 1.05rem; font-weight: 700; }
+    .card {
+      background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(16px);
+      border-radius: 18px; padding: 15px 16px; display: flex; flex-direction: column; gap: 12px; flex-shrink: 0;
     }
-    .field input[type="range"] { width: 100%; accent-color: var(--blue); }
+    .card h3 {
+      margin: 0; font-size: 0.9rem; color: #bae6fd;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.09); padding-bottom: 8px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+    .field { display: flex; flex-direction: column; gap: 5px; }
+    .field label { font-size: 0.8rem; color: var(--muted); display: flex; justify-content: space-between; align-items: center; }
+    .field label strong { color: #f8fafc; font-size: 0.86rem; }
+    .field input[type="text"], .field input[type="password"], .field select {
+      width: 100%; padding: 10px 12px; border-radius: 10px;
+      border: 1px solid rgba(255, 255, 255, 0.14); background: rgba(15, 23, 42, 0.72);
+      color: var(--text); font-size: 0.92rem; outline: none;
+    }
+    .field input:focus, .field select:focus { border-color: var(--accent); }
+    .field input[type="range"] { width: 100%; accent-color: var(--accent); }
     .row { display: flex; gap: 8px; }
-    .btn-save {
-      flex: 1;
-      padding: 11px;
-      border: none;
-      border-radius: 10px;
-      font-size: 0.92rem;
-      font-weight: 600;
-      cursor: pointer;
-      color: #fff;
-      background: var(--blue);
+    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #e2e8f0; cursor: pointer; }
+    .btn-action {
+      width: 100%; padding: 11px; border: none; border-radius: 12px;
+      font-size: 0.9rem; font-weight: 700; cursor: pointer; transition: transform 0.08s;
     }
-    .btn-save.alt { background: #475569; }
-    .btn-save.warn { background: #d97706; }
-    .hint { font-size: 0.78rem; color: var(--muted); line-height: 1.45; }
-    .check-row { display: flex; align-items: center; gap: 8px; font-size: 0.88rem; color: #e2e8f0; }
+    .btn-action:active { transform: scale(0.98); }
+    .btn-primary { background: linear-gradient(135deg, #0ea5e9, #38bdf8); color: #082f49; }
+    .btn-green   { background: linear-gradient(135deg, #059669, #34d399); color: #022c22; }
+    .btn-amber   { background: linear-gradient(135deg, #f59e0b, #fbbf24); color: #451a03; }
+    .btn-danger  { background: rgba(244, 63, 94, 0.2); border: 1px solid rgba(244, 63, 94, 0.45); color: #fda4af; }
+    .btn-subtle  { background: rgba(255, 255, 255, 0.14); color: #f8fafc; }
+    .hint { font-size: 0.76rem; color: var(--muted); line-height: 1.5; }
+
+    /* 白名單清單 */
+    .user-list { display: flex; flex-direction: column; gap: 8px; }
+    .user-item {
+      display: flex; align-items: center; justify-content: space-between;
+      padding: 10px 12px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .user-meta strong { display: block; font-size: 0.9rem; color: #f8fafc; }
+    .user-meta small { font-size: 0.72rem; color: var(--muted); }
+    .btn-del {
+      border: 1px solid rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.16);
+      color: #fda4af; border-radius: 9px; padding: 6px 10px; font-size: 0.78rem; font-weight: 600; cursor: pointer;
+    }
+    .bind-box {
+      display: none; flex-direction: column; gap: 8px;
+      padding: 12px; border-radius: 12px;
+      background: rgba(16, 185, 129, 0.14); border: 1px solid rgba(16, 185, 129, 0.45);
+    }
+    .bind-box.show { display: flex; }
+    .bind-box p { margin: 0; font-size: 0.82rem; color: #a7f3d0; line-height: 1.45; }
+
+    details.adv-box {
+      background: rgba(255, 255, 255, 0.04); border: 1px solid rgba(255, 255, 255, 0.09);
+      border-radius: 16px; padding: 12px 15px; flex-shrink: 0;
+    }
+    details.adv-box summary {
+      font-size: 0.84rem; color: var(--muted); cursor: pointer; list-style: none;
+      display: flex; align-items: center; justify-content: space-between; font-weight: 600;
+    }
+    details.adv-box summary::-webkit-details-marker { display: none; }
+    details.adv-box[open] summary { margin-bottom: 12px; color: #bae6fd; }
+    .adv-body { display: flex; flex-direction: column; gap: 12px; }
+
+    .admin-only { display: none; }
+    .is-admin .admin-only { display: flex; }
+    .is-admin details.admin-only { display: block; }
   </style>
 </head>
 <body>
-  <div class="app">
-    <div class="header">
-      <div class="title">🏠 我家鐵捲門</div>
-      <div style="display:flex;gap:8px;">
-        <button class="icon-btn" id="btnInstallPwa" style="display:none;background:#10b981;border-color:#10b981;color:#fff;font-weight:600;">📲 安裝</button>
-        <button class="icon-btn" id="btnToggleSettings">⚙️ 設定</button>
+  <div class="shell" id="shell">
+    <!-- ==================== 主控制頁 ==================== -->
+    <section class="page page-home">
+      <div class="top-bar">
+        <div class="brand">
+          <div class="brand-icon">🏠</div>
+          <div class="brand-info">
+            <div class="brand-title">
+              <span>我家鐵捲門</span>
+              <span class="role-chip unbound" id="roleChip">未授權</span>
+            </div>
+            <div class="status-inline warn" id="connBadge">
+              <span class="dot"></span>
+              <span id="connText">連線中...</span>
+            </div>
+          </div>
+        </div>
+        <div class="top-actions">
+          <button class="nav-btn install" id="btnInstallPwa">📲 安裝</button>
+          <button class="nav-btn" id="btnOpenSettings">⚙️ 設定</button>
+        </div>
       </div>
-    </div>
 
-    <!-- 模式切換 -->
-    <div class="mode-bar">
-      <button class="mode-btn active-wifi" id="btnModeWifi">🌐 Wi-Fi 遠端</button>
-      <button class="mode-btn" id="btnModeBle">🔵 藍牙 BLE 備援</button>
-    </div>
-
-    <!-- BLE 連線按鈕 (僅在藍牙模式顯示) -->
-    <button class="connect-action" id="btnBleConnect">📡 點此掃描並連線至 HomeShutter 藍牙</button>
-
-    <!-- 狀態卡 -->
-    <div class="status-card">
-      <div class="status-top">
-        <span id="connBadge" class="pill warn"><span class="dot"></span><span id="connText">連線中...</span></span>
-        <span id="doorStateBadge" class="pill">待機</span>
+      <div class="mode-seg">
+        <button class="active-wifi" id="btnModeWifi">🌐 Wi-Fi 遠端</button>
+        <button id="btnModeBle">🔵 藍牙備援</button>
       </div>
-      <div class="event-text" id="eventText">等待控制器回傳狀態...</div>
-      <div class="progress-wrap" id="progressWrap">
-        <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
-        <div class="progress-label" id="progressLabel">自動停止倒數中...</div>
+
+      <button class="ble-connect-bar" id="btnBleConnect">📡 點此掃描並連線至 HomeShutter 藍牙</button>
+
+      <div class="status-strip">
+        <div class="strip-main">
+          <span class="strip-event" id="eventText">待機中｜等待控制器同步...</span>
+          <span class="strip-meta" id="metaCfg">10.0s / 0.6s</span>
+        </div>
+        <div class="progress-wrap" id="progressWrap">
+          <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
+          <div class="progress-label" id="progressLabel">自動停止倒數中...</div>
+        </div>
       </div>
-      <div class="meta-text">
-        <span id="metaCfg">自動停：10.0s｜補縫：0.6s</span>
-        <span id="metaNet">訊號：--</span>
-      </div>
-    </div>
 
-    <!-- 主控制鍵 -->
-    <div class="controls">
-      <button class="btn-main btn-up" id="btnUp">
-        <span>▲ 開 門</span>
-        <span class="btn-sub">向上開啟 (寸動 0.4 秒)</span>
-      </button>
-
-      <button class="btn-main btn-stop" id="btnStop">
-        <span>■ 緊 急 停 止</span>
-        <span class="btn-sub">立即停止並取消倒數</span>
-      </button>
-
-      <button class="btn-main btn-down" id="btnDown">
-        <span>▼ 關 門（自動計時停）</span>
-        <span class="btn-sub" id="downSubLabel">10.0 秒後自動按下停止</span>
-      </button>
-
-      <div class="sub-grid">
-        <button class="btn-secondary btn-jog" id="btnJog">
-          <span>⇣ 補縫微調下壓</span>
-          <small id="jogSubLabel">下壓 0.6s 自動停</small>
+      <div class="controls">
+        <button class="ctrl-btn btn-up" id="btnUp">
+          <span class="ctrl-left">
+            <span class="ctrl-ico">▲</span>
+            <span>
+              <span class="ctrl-title">開 門</span>
+              <span class="ctrl-sub">向上開啟鐵捲門</span>
+            </span>
+          </span>
+          <span class="ctrl-tag">UP</span>
         </button>
-        <button class="btn-secondary btn-aux" id="btnAux">
-          <span id="auxLabel">🔒 CH4 備用/鎖</span>
-          <small id="auxSub">目前：關閉</small>
+
+        <button class="ctrl-btn btn-stop" id="btnStop">
+          <span class="ctrl-left">
+            <span class="ctrl-ico">■</span>
+            <span>
+              <span class="ctrl-title">緊 急 停 止</span>
+              <span class="ctrl-sub">立即停止並取消倒數</span>
+            </span>
+          </span>
+          <span class="ctrl-tag">STOP</span>
         </button>
-      </div>
-    </div>
 
-    <!-- 設定面板 -->
-    <div class="panel" id="settingsPanel">
-      <h3>🔐 連線與安全設定 (存在本機手機)</h3>
-      <div class="field">
-        <label>安全控制 PIN 碼（須與 ESP32 一致）</label>
-        <input type="password" id="inPin" placeholder="請輸入家人專屬 PIN 碼" />
-      </div>
-      <div class="field">
-        <label>裝置 ID（須與 config.h 的 DEVICE_ID 一致）</label>
-        <input type="text" id="inDeviceId" placeholder="home-shutter-8b04" />
-      </div>
-      <div class="field">
-        <label>MQTT WebSocket 位址 (WSS)</label>
-        <input type="text" id="inMqttUrl" placeholder="wss://broker.emqx.io:8084/mqtt" />
-      </div>
-      <div class="row">
-        <div class="field" style="flex:1">
-          <label>MQTT 帳號 (選填)</label>
-          <input type="text" id="inMqttUser" placeholder="公開測試免填" />
-        </div>
-        <div class="field" style="flex:1">
-          <label>MQTT 密碼 (選填)</label>
-          <input type="password" id="inMqttPass" placeholder="公開測試免填" />
+        <button class="ctrl-btn btn-down" id="btnDown">
+          <span class="ctrl-left">
+            <span class="ctrl-ico">▼</span>
+            <span>
+              <span class="ctrl-title">關 門</span>
+              <span class="ctrl-sub" id="downSubLabel">10.0 秒後自動按停</span>
+            </span>
+          </span>
+          <span class="ctrl-tag" id="downTag">10.0s</span>
+        </button>
+
+        <div class="sub-grid">
+          <button class="mini-btn jog" id="btnJog">
+            <span>⇣ 補縫微調下壓</span>
+            <small id="jogSubLabel">下壓 0.6s 自動停</small>
+          </button>
+          <button class="mini-btn aux" id="btnAux">
+            <span>🔒 CH4 安全鎖</span>
+            <small id="auxSub">目前：關閉</small>
+          </button>
         </div>
       </div>
-      <label class="check-row">
-        <input type="checkbox" id="inConfirm" />
-        遠端【開門／關門】前跳確認視窗（防放口袋誤觸）
-      </label>
-      <div class="row">
-        <button class="btn-save" id="btnSaveLocal">儲存並重新連線</button>
+    </section>
+
+    <!-- ==================== 獨立設定頁 ==================== -->
+    <section class="page page-settings">
+      <div class="top-bar">
+        <button class="nav-btn" id="btnBackHome">← 返回控制</button>
+        <div class="settings-title">系統設定</div>
+        <div style="width:82px;"></div>
       </div>
 
-      <h3>⏱️ 鐵捲門秒數與硬體微調 (同步寫入 ESP32)</h3>
-      <div class="field">
-        <label><span>自動關門停門秒數</span><strong id="lblCloseSec">10.0 秒</strong></label>
-        <input type="range" id="rngCloseSec" min="3.0" max="20.0" step="0.1" value="10.0" />
-      </div>
-      <div class="field">
-        <label><span>補縫微調下壓時間</span><strong id="lblJogSec">0.6 秒</strong></label>
-        <input type="range" id="rngJogSec" min="0.4" max="1.5" step="0.1" value="0.6" />
-      </div>
-      <div class="field">
-        <label>四路繼電器觸發極性</label>
-        <select id="selActiveLow">
-          <option value="true">低電位觸發 (Active-LOW，常見藍板)</option>
-          <option value="false">高電位觸發 (Active-HIGH)</option>
-        </select>
-      </div>
-      <div class="row">
-        <button class="btn-save warn" id="btnPushHwCfg">寫入設定到 ESP32</button>
+      <!-- 本機手機授權狀態 (所有人可見) -->
+      <div class="card">
+        <h3>🔐 本機手機授權狀態</h3>
+        <div class="hint" id="authStatusDesc">此手機尚未綁定金鑰，請向屋主索取「專屬授權連結」點開即可自動綁定。</div>
+        <div class="field" id="adminKeyInputWrap">
+          <label>屋主專用：輸入 24 碼屋主管理金鑰</label>
+          <input type="password" id="inAdminKey" placeholder="一般家人免填，請直接點屋主發的連結" />
+        </div>
+        <label class="check-row">
+          <input type="checkbox" id="inConfirm" />
+          按【開門／關門】前跳確認視窗（防放口袋誤觸）
+        </label>
+        <div class="row">
+          <button class="btn-action btn-primary" id="btnSaveLocal" style="flex:2">儲存並返回</button>
+          <button class="btn-action btn-danger" id="btnUnbind" style="flex:1;display:none;">解除綁定</button>
+        </div>
       </div>
 
-      <h3>📶 遠端／藍牙幫 ESP32 換 Wi-Fi（免拆盒）</h3>
-      <div class="row">
-        <div class="field" style="flex:1">
-          <label>家中 2.4GHz Wi-Fi 名稱</label>
-          <input type="text" id="inEspWifiSsid" placeholder="SSID" />
+      <!-- 授權手機白名單管理 (僅屋主可見！) -->
+      <div class="card admin-only">
+        <h3>
+          <span>👥 已授權家人手機白名單</span>
+          <span style="font-size:0.74rem;color:var(--muted);" id="userCountLbl">0 / 8</span>
+        </h3>
+        <div class="user-list" id="userList">
+          <div class="hint">尚無家人手機，可在下方新增。</div>
         </div>
-        <div class="field" style="flex:1">
-          <label>Wi-Fi 密碼</label>
-          <input type="password" id="inEspWifiPass" placeholder="Password" />
+        <div class="row">
+          <input type="text" id="inNewUserName" placeholder="輸入名稱 (如：媽媽手機)" maxlength="16"
+                 style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(15,23,42,0.72);color:#fff;font-size:0.9rem;" />
+          <button class="btn-action btn-green" id="btnAddUser" style="width:auto;padding:0 16px;">➕ 授權</button>
+        </div>
+        <div class="bind-box" id="bindResultBox">
+          <p id="bindResultText"></p>
+          <button class="btn-action btn-green" id="btnCopyBindUrl">📋 複製專屬綁定連結（傳給家人）</button>
         </div>
       </div>
-      <div class="row">
-        <button class="btn-save alt" id="btnPushWifi">傳送 Wi-Fi 設定給 ESP32</button>
+
+      <!-- 秒數微調 (僅屋主可見！) -->
+      <div class="card admin-only">
+        <h3>⏱️ 鐵捲門秒數微調（同步至控制器）</h3>
+        <div class="field">
+          <label><span>自動關門停門秒數</span><strong id="lblCloseSec">10.0 秒</strong></label>
+          <input type="range" id="rngCloseSec" min="3.0" max="20.0" step="0.1" value="10.0" />
+        </div>
+        <div class="field">
+          <label><span>補縫微調下壓時間</span><strong id="lblJogSec">0.6 秒</strong></label>
+          <input type="range" id="rngJogSec" min="0.4" max="1.5" step="0.1" value="0.6" />
+        </div>
+        <button class="btn-action btn-amber" id="btnPushHwCfg">同步寫入到鐵捲門</button>
       </div>
-      <div class="hint">
-        💡 <b>iPhone 斷網藍牙提醒</b>：iOS Safari 不支援網頁藍牙，請免費安裝 <b>Bluefy</b> 瀏覽器開啟此網址即可直接藍牙控制；Android 直接用 Chrome 即可！
-      </div>
-    </div>
+
+      <!-- 進階工程設定 (僅屋主可見且預設折疊) -->
+      <details class="adv-box admin-only">
+        <summary>
+          <span>🛠️ 進階工程設定（換 Wi-Fi / 雲端時才需展開）</span>
+          <span>▾</span>
+        </summary>
+        <div class="adv-body">
+          <div class="field">
+            <label>裝置 ID</label>
+            <input type="text" id="inDeviceId" placeholder="home-shutter-8b04" />
+          </div>
+          <div class="field">
+            <label>MQTT WebSocket 位址 (WSS)</label>
+            <input type="text" id="inMqttUrl" placeholder="wss://broker.emqx.io:8084/mqtt" />
+          </div>
+          <div class="row">
+            <div class="field" style="flex:1">
+              <label>MQTT 帳號 (選填)</label>
+              <input type="text" id="inMqttUser" placeholder="免填" />
+            </div>
+            <div class="field" style="flex:1">
+              <label>MQTT 密碼 (選填)</label>
+              <input type="password" id="inMqttPass" placeholder="免填" />
+            </div>
+          </div>
+          <div class="field">
+            <label>四路繼電器觸發極性</label>
+            <select id="selActiveLow">
+              <option value="false">高電位觸發 (Active-HIGH)</option>
+              <option value="true">低電位觸發 (Active-LOW)</option>
+            </select>
+          </div>
+          <button class="btn-action btn-subtle" id="btnSaveAdv">套用進階連線設定</button>
+
+          <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);width:100%;margin:2px 0;" />
+
+          <div class="row">
+            <div class="field" style="flex:1">
+              <label>更換家中 2.4GHz Wi-Fi</label>
+              <input type="text" id="inEspWifiSsid" placeholder="新 SSID" />
+            </div>
+            <div class="field" style="flex:1">
+              <label>新 Wi-Fi 密碼</label>
+              <input type="password" id="inEspWifiPass" placeholder="Password" />
+            </div>
+          </div>
+          <button class="btn-action btn-subtle" id="btnPushWifi">傳送新 Wi-Fi 給 ESP32</button>
+          <div class="hint">
+            💡 <b>iPhone 斷網藍牙</b>：免費裝 <b>Bluefy</b> 瀏覽器開本網址即可離線藍牙開門；Android 用 Chrome 即可直接離線使用。
+          </div>
+        </div>
+      </details>
+    </section>
   </div>
 
-  <!-- MQTT.js CDN (若完全斷網載入失敗，仍可正常使用 BLE 藍牙模式) -->
   <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
   <script>
-    // ================ 精簡純 JS SHA-256 (不依賴 HTTPS crypto.subtle) ================
+    // ================ 純 JS SHA-256 ================
     function sha256Hex16(ascii) {
       function rightRotate(v, a) { return (v >>> a) | (v << (32 - a)); }
       const mathPow = Math.pow, maxWord = mathPow(2, 32);
@@ -445,31 +522,55 @@
       return result;
     }
 
-    // ================ 狀態與設定 ================
+    function randomKey(len = 24) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789';
+      const arr = new Uint8Array(len);
+      crypto.getRandomValues(arr);
+      return Array.from(arr, (b) => chars[b % chars.length]).join('');
+    }
+
+    function encodeB64Url(obj) {
+      const bytes = new TextEncoder().encode(JSON.stringify(obj));
+      let bin = '';
+      bytes.forEach((b) => (bin += String.fromCharCode(b)));
+      return btoa(bin).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    }
+
+    function decodeB64Url(str) {
+      const pad = str.replace(/-/g, '+').replace(/_/g, '/');
+      const bin = atob(pad);
+      const bytes = Uint8Array.from(bin, (c) => c.charCodeAt(0));
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    // ================ 狀態與本機儲存 ================
     const BLE_SERVICE_UUID = '7b4e0001-9a1c-4f2d-b3e5-8c01a2b3c4d5';
     const BLE_CMD_UUID     = '7b4e0002-9a1c-4f2d-b3e5-8c01a2b3c4d5';
     const BLE_STATUS_UUID  = '7b4e0003-9a1c-4f2d-b3e5-8c01a2b3c4d5';
+    const STORE_KEY = 'shutter_cfg_v2';
 
     const store = {
       get() {
         try {
           return Object.assign({
-            pin: '',
+            uid: '',
+            userName: '',
+            key: '',
             deviceId: 'home-shutter-8b04',
             mqttUrl: 'wss://broker.emqx.io:8084/mqtt',
             mqttUser: '',
             mqttPass: '',
             confirm: false
-          }, JSON.parse(localStorage.getItem('shutter_cfg_v1') || '{}'));
+          }, JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
         } catch {
-          return { pin: '', deviceId: 'home-shutter-8b04', mqttUrl: 'wss://broker.emqx.io:8084/mqtt', mqttUser: '', mqttPass: '', confirm: false };
+          return { uid: '', userName: '', key: '', deviceId: 'home-shutter-8b04', mqttUrl: 'wss://broker.emqx.io:8084/mqtt', mqttUser: '', mqttPass: '', confirm: false };
         }
       },
-      set(v) { localStorage.setItem('shutter_cfg_v1', JSON.stringify(v)); }
+      set(v) { localStorage.setItem(STORE_KEY, JSON.stringify(v)); }
     };
 
     let appCfg = store.get();
-    let mode = 'wifi'; // 'wifi' | 'ble'
+    let mode = 'wifi';
     let mqttClient = null;
     let mqttOnline = false;
 
@@ -482,14 +583,76 @@
     let latestCloseMs = 10000;
     let latestJogMs = 600;
     let latestAuxOn = false;
+    let latestBindUrl = '';
 
-    // ================ UI 綁定 ================
     const $ = (id) => document.getElementById(id);
 
+    function openSettings()  { $('shell').classList.add('show-settings'); }
+    function closeSettings() { $('shell').classList.remove('show-settings'); }
+
     function setBadge(cls, text) {
-      const el = $('connBadge');
-      el.className = 'pill ' + cls;
+      $('connBadge').className = 'status-inline ' + cls;
       $('connText').textContent = text;
+    }
+
+    function refreshAuthUi() {
+      const isAdmin = (appCfg.uid === 'admin' && appCfg.key.length >= 12);
+      const isBound = (appCfg.uid.length > 0 && appCfg.key.length >= 12);
+
+      $('shell').classList.toggle('is-admin', isAdmin);
+
+      const chip = $('roleChip');
+      if (isAdmin) {
+        chip.className = 'role-chip admin';
+        chip.textContent = '👑 屋主';
+        $('authStatusDesc').textContent = '✅ 已綁定為【👑 屋主最高管理手機】，可控制鐵捲門、調整秒數並管理家人授權白名單。';
+        $('adminKeyInputWrap').style.display = 'none';
+        $('btnUnbind').style.display = 'block';
+      } else if (isBound) {
+        chip.className = 'role-chip';
+        chip.textContent = '📱 ' + (appCfg.userName || appCfg.uid);
+        $('authStatusDesc').textContent = `✅ 此手機已獲得屋主授權（${appCfg.userName || appCfg.uid}），可直接透過 Wi-Fi 或藍牙操作鐵捲門。`;
+        $('adminKeyInputWrap').style.display = 'none';
+        $('btnUnbind').style.display = 'block';
+      } else {
+        chip.className = 'role-chip unbound';
+        chip.textContent = '未授權';
+        $('authStatusDesc').textContent = '🔒 此手機尚未綁定。家人請直接點擊屋主發送的「專屬綁定連結」；屋主可在下方貼上 24 碼屋主管理金鑰。';
+        $('adminKeyInputWrap').style.display = 'flex';
+        $('btnUnbind').style.display = 'none';
+      }
+    }
+
+    function renderUsers(users) {
+      const listEl = $('userList');
+      const arr = Array.isArray(users) ? users : [];
+      $('userCountLbl').textContent = `${arr.length} / 8`;
+      if (arr.length === 0) {
+        listEl.innerHTML = '<div class="hint">目前尚未新增家人手機，在下方輸入名字即可發送專屬連結。</div>';
+        return;
+      }
+      listEl.innerHTML = '';
+      arr.forEach((u) => {
+        const div = document.createElement('div');
+        div.className = 'user-item';
+        div.innerHTML = `
+          <div class="user-meta">
+            <strong>📱 ${escapeHtml(u.n || u.id)}</strong>
+            <small>編號：${escapeHtml(u.id)}</small>
+          </div>
+          <button class="btn-del">🗑️ 移除</button>
+        `;
+        div.querySelector('.btn-del').onclick = () => {
+          if (confirm(`確定要撤銷「${u.n || u.id}」的開門權限嗎？移除後該手機立即失效。`)) {
+            sendCommand('DEL_USER', { userId: u.id }, true);
+          }
+        };
+        listEl.appendChild(div);
+      });
+    }
+
+    function escapeHtml(s) {
+      return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
     function applyStatusData(data) {
@@ -497,7 +660,8 @@
       if (data.closeMs) {
         latestCloseMs = data.closeMs;
         const sec = (latestCloseMs / 1000).toFixed(1);
-        $('downSubLabel').textContent = `${sec} 秒後自動按下停止`;
+        $('downSubLabel').textContent = `${sec} 秒後自動按停`;
+        $('downTag').textContent = `${sec}s`;
         $('rngCloseSec').value = sec;
         $('lblCloseSec').textContent = `${sec} 秒`;
       }
@@ -508,27 +672,21 @@
         $('rngJogSec').value = jsec;
         $('lblJogSec').textContent = `${jsec} 秒`;
       }
-      if (typeof data.activeLow === 'boolean') {
-        $('selActiveLow').value = String(data.activeLow);
-      }
+      if (typeof data.activeLow === 'boolean') $('selActiveLow').value = String(data.activeLow);
       if (typeof data.auxOn === 'boolean') {
         latestAuxOn = data.auxOn;
         $('btnAux').classList.toggle('on', latestAuxOn);
-        $('auxSub').textContent = latestAuxOn ? '目前：開啟' : '目前：關閉';
+        $('auxSub').textContent = latestAuxOn ? '目前：已開啟' : '目前：關閉';
       }
+      if (Array.isArray(data.users)) renderUsers(data.users);
 
-      $('metaCfg').textContent = `自動停：${(latestCloseMs/1000).toFixed(1)}s｜補縫：${(latestJogMs/1000).toFixed(1)}s`;
-      $('metaNet').textContent = data.wifi ? `Wi-Fi ${data.rssi} dBm` : 'Wi-Fi 離線';
+      $('metaCfg').textContent = `${(latestCloseMs / 1000).toFixed(1)}s / ${(latestJogMs / 1000).toFixed(1)}s`;
       if (data.event) $('eventText').textContent = data.event;
 
-      const stateMap = {
-        IDLE: '待機',
-        OPENING: '開門中',
-        STOPPING: '停止中',
-        CLOSING_AUTO: '倒數關門中',
-        JOGGING_DOWN: '微調下壓中'
-      };
-      $('doorStateBadge').textContent = stateMap[data.state] || data.state || '待機';
+      if (mode === 'wifi' && data.mqtt) {
+        const rssiStr = data.rssi ? ` (${data.rssi} dBm)` : '';
+        setBadge('ok', 'Wi-Fi 已連線' + rssiStr);
+      }
 
       const rem = data.remainMs || 0;
       if (rem > 0 && (data.state === 'CLOSING_AUTO' || data.state === 'JOGGING_DOWN')) {
@@ -542,33 +700,50 @@
       }
     }
 
-    // ================ Wi-Fi MQTT 連線 ================
+    // ================ 網址 #bind= 一鍵自動綁定 ================
+    function processHashBind() {
+      const h = location.hash || '';
+      if (!h.startsWith('#bind=')) return;
+      try {
+        const raw = decodeB64Url(h.slice(6));
+        if (raw && raw.u && raw.k) {
+          appCfg.uid = raw.u;
+          appCfg.userName = raw.n || (raw.u === 'admin' ? '屋主' : raw.u);
+          appCfg.key = raw.k;
+          if (raw.d) appCfg.deviceId = raw.d;
+          if (raw.m) appCfg.mqttUrl = raw.m;
+          store.set(appCfg);
+          // 立刻從網址列抹除密鑰，避免留在瀏覽紀錄或截圖外洩！
+          history.replaceState(null, '', location.pathname + location.search);
+          refreshAuthUi();
+          alert(`✅ 手機綁定成功！\n授權身份：${appCfg.uid === 'admin' ? '👑 屋主管理模式' : '📱 ' + appCfg.userName}`);
+        }
+      } catch {
+        alert('綁定連結格式無效或已損毀，請向屋主重新取得。');
+      }
+    }
+
+    // ================ Wi-Fi MQTT ================
     function connectMqtt() {
       disconnectMqtt();
       if (mode !== 'wifi') return;
 
       if (typeof window.mqtt === 'undefined') {
         setBadge('err', '離線中（請切藍牙）');
-        $('eventText').textContent = '目前無法連上網際網路，請切換上方【🔵 藍牙 BLE 備援】直接控制！';
+        $('eventText').textContent = '目前無網路，請切換【🔵 藍牙備援】直接控制';
         return;
       }
 
-      setBadge('warn', '正在連線雲端...');
+      setBadge('warn', '連線雲端中...');
       const opts = {
         clientId: 'web-' + Math.random().toString(16).slice(2, 10),
-        clean: true,
-        connectTimeout: 8000,
-        reconnectPeriod: 4000
+        clean: true, connectTimeout: 8000, reconnectPeriod: 4000
       };
       if (appCfg.mqttUser) opts.username = appCfg.mqttUser;
       if (appCfg.mqttPass) opts.password = appCfg.mqttPass;
 
-      try {
-        mqttClient = window.mqtt.connect(appCfg.mqttUrl, opts);
-      } catch (e) {
-        setBadge('err', 'MQTT 位址錯誤');
-        return;
-      }
+      try { mqttClient = window.mqtt.connect(appCfg.mqttUrl, opts); }
+      catch { setBadge('err', 'MQTT 位址錯誤'); return; }
 
       const topicStatus = `shutter/${appCfg.deviceId}/status`;
       const topicOnline = `shutter/${appCfg.deviceId}/online`;
@@ -576,7 +751,6 @@
       mqttClient.on('connect', () => {
         mqttClient.subscribe([topicStatus, topicOnline]);
         setBadge('warn', '雲端已連，等待裝置...');
-        // 主動 PING 同步最新狀態與 Nonce
         mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
       });
 
@@ -587,11 +761,7 @@
           if (mqttOnline) setBadge('ok', 'Wi-Fi 遠端已連線');
           else setBadge('err', '鐵捲門離線 (請改藍牙)');
         } else if (topic === topicStatus) {
-          try {
-            const data = JSON.parse(str);
-            applyStatusData(data);
-            if (data.mqtt) setBadge('ok', 'Wi-Fi 遠端已連線');
-          } catch {}
+          try { applyStatusData(JSON.parse(str)); } catch {}
         }
       });
 
@@ -600,21 +770,18 @@
     }
 
     function disconnectMqtt() {
-      if (mqttClient) {
-        try { mqttClient.end(true); } catch {}
-        mqttClient = null;
-      }
+      if (mqttClient) { try { mqttClient.end(true); } catch {} mqttClient = null; }
       mqttOnline = false;
     }
 
-    // ================ BLE 藍牙連線 ================
+    // ================ BLE 藍牙 ================
     async function connectBle() {
       if (!navigator.bluetooth) {
-        alert('此瀏覽器不支援網頁藍牙！\n• Android 請用 Chrome\n• iPhone 請安裝免費 App「Bluefy」開啟本網頁');
+        alert('此瀏覽器不支援網頁藍牙！\n• Android 請用 Chrome\n• iPhone 請免費安裝「Bluefy」瀏覽器開啟本網址');
         return;
       }
       try {
-        setBadge('warn', '正在掃描藍牙...');
+        setBadge('warn', '掃描藍牙中...');
         bleDevice = await navigator.bluetooth.requestDevice({
           filters: [{ services: [BLE_SERVICE_UUID] }],
           optionalServices: [BLE_SERVICE_UUID]
@@ -627,30 +794,25 @@
         });
 
         setBadge('warn', '藍牙配對連線中...');
-        let service = null;
-        let lastErr = null;
+        let service = null, lastErr = null;
         for (let attempt = 1; attempt <= 3; attempt++) {
           try {
             const server = await bleDevice.gatt.connect();
             await new Promise((r) => setTimeout(r, 300));
             service = await server.getPrimaryService(BLE_SERVICE_UUID);
             break;
-          } catch (e) {
-            lastErr = e;
-            await new Promise((r) => setTimeout(r, 400));
-          }
+          } catch (e) { lastErr = e; await new Promise((r) => setTimeout(r, 400)); }
         }
         if (!service) throw lastErr || new Error('無法取得 GATT 服務');
+
         bleCmdChar = await service.getCharacteristic(BLE_CMD_UUID);
         bleStatChar = await service.getCharacteristic(BLE_STATUS_UUID);
 
         await bleStatChar.startNotifications();
         bleStatChar.addEventListener('characteristicvaluechanged', (ev) => {
-          const text = new TextDecoder().decode(ev.target.value);
-          try { applyStatusData(JSON.parse(text)); } catch {}
+          try { applyStatusData(JSON.parse(new TextDecoder().decode(ev.target.value))); } catch {}
         });
 
-        // 立刻讀取一次狀態以取得最新 Nonce
         const initialVal = await bleStatChar.readValue();
         try { applyStatusData(JSON.parse(new TextDecoder().decode(initialVal))); } catch {}
 
@@ -660,100 +822,150 @@
       } catch (err) {
         if (err.name !== 'NotFoundError') {
           setBadge('err', '藍牙連線失敗');
-          $('eventText').textContent = '藍牙連線失敗：' + err.message;
+          $('eventText').textContent = '藍牙失敗：' + err.message;
         } else {
           setBadge('warn', '未選擇藍牙裝置');
         }
       }
     }
 
-    // ================ 統一發送安全認證指令 ================
+    // ================ 統一認證送指令 ================
     async function sendCommand(cmd, extra = {}, skipConfirm = false) {
+      if (navigator.vibrate) navigator.vibrate(25);
+
       if (!skipConfirm && appCfg.confirm && (cmd === 'UP' || cmd === 'DOWN_AUTO')) {
-        const label = cmd === 'UP' ? '開啟鐵捲門' : `關閉鐵捲門（${(latestCloseMs/1000).toFixed(1)} 秒自動停）`;
+        const label = cmd === 'UP' ? '開啟鐵捲門' : `關閉鐵捲門（${(latestCloseMs / 1000).toFixed(1)} 秒自動停）`;
         if (!confirm(`確定要【${label}】嗎？`)) return;
       }
 
-      if (!appCfg.pin) {
-        $('settingsPanel').classList.add('show');
-        $('inPin').focus();
-        alert('首次使用請先在下方輸入【安全控制 PIN 碼】並點「儲存並重新連線」喔！');
-        return;
+      if (!appCfg.uid || !appCfg.key) {
+        openSettings();
+        alert('🔒 此手機尚未綁定授權！\n• 家人請直接點擊屋主發送的專屬綁定連結\n• 屋主請在設定頁輸入 24 碼屋主管理金鑰');
+        return false;
       }
 
       if (!latestNonce) {
-        alert('尚未取得控制器安全權杖（請先確認已連線並收到狀態）。');
-        return;
+        alert('尚未取得控制器狀態，請先確認已連線。');
+        return false;
       }
 
-      const auth = sha256Hex16(`${appCfg.pin}:${latestNonce}:${cmd}`);
-      const payload = JSON.stringify(Object.assign({ cmd, nonce: latestNonce, auth }, extra));
+      const auth = sha256Hex16(`${appCfg.key}:${appCfg.uid}:${latestNonce}:${cmd}`);
+      const payload = JSON.stringify(Object.assign({ cmd, uid: appCfg.uid, nonce: latestNonce, auth }, extra));
 
       if (mode === 'ble') {
         if (!bleReady || !bleCmdChar) {
           alert('請先點上方按鈕連線至藍牙！');
-          return;
+          return false;
         }
         try {
           await bleCmdChar.writeValue(new TextEncoder().encode(payload));
-        } catch (e) {
-          alert('藍牙送出失敗：' + e.message);
-        }
+          return true;
+        } catch (e) { alert('藍牙送出失敗：' + e.message); return false; }
       } else {
         if (!mqttClient || !mqttClient.connected) {
-          alert('Wi-Fi 雲端尚未連線，若網路不通請切換上方【🔵 藍牙 BLE 備援】！');
-          return;
+          alert('Wi-Fi 雲端尚未連線，若網路不通請切換上方【🔵 藍牙備援】！');
+          return false;
         }
         mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, payload, { qos: 1 });
+        return true;
       }
     }
 
     // ================ 事件註冊 ================
     function switchMode(newMode) {
       mode = newMode;
-      $('btnModeWifi').className = 'mode-btn' + (mode === 'wifi' ? ' active-wifi' : '');
-      $('btnModeBle').className  = 'mode-btn' + (mode === 'ble' ? ' active-ble' : '');
+      $('btnModeWifi').className = mode === 'wifi' ? 'active-wifi' : '';
+      $('btnModeBle').className  = mode === 'ble'  ? 'active-ble'  : '';
       $('btnBleConnect').classList.toggle('show', mode === 'ble');
 
-      if (mode === 'wifi') {
-        connectMqtt();
-      } else {
+      if (mode === 'wifi') connectMqtt();
+      else {
         disconnectMqtt();
         if (bleReady) setBadge('ok', '藍牙 BLE 已連線');
-        else setBadge('warn', '請點上方按鈕連接藍牙');
+        else setBadge('warn', '請點上方按鈕連線藍牙');
       }
     }
 
+    $('btnOpenSettings').onclick = openSettings;
+    $('btnBackHome').onclick = closeSettings;
     $('btnModeWifi').onclick = () => switchMode('wifi');
     $('btnModeBle').onclick  = () => switchMode('ble');
     $('btnBleConnect').onclick = () => connectBle();
 
     $('btnUp').onclick   = () => sendCommand('UP');
-    $('btnStop').onclick = () => sendCommand('STOP', {}, true); // 緊急停止不彈確認！
+    $('btnStop').onclick = () => sendCommand('STOP', {}, true);
     $('btnDown').onclick = () => sendCommand('DOWN_AUTO');
     $('btnJog').onclick  = () => sendCommand('JOG_DOWN', {}, true);
     $('btnAux').onclick  = () => sendCommand('AUX_TOGGLE', {}, true);
-
-    $('btnToggleSettings').onclick = () => {
-      $('settingsPanel').classList.toggle('show');
-    };
 
     $('rngCloseSec').oninput = (e) => { $('lblCloseSec').textContent = `${Number(e.target.value).toFixed(1)} 秒`; };
     $('rngJogSec').oninput   = (e) => { $('lblJogSec').textContent   = `${Number(e.target.value).toFixed(1)} 秒`; };
 
     $('btnSaveLocal').onclick = () => {
-      appCfg = {
-        pin: $('inPin').value.trim(),
-        deviceId: $('inDeviceId').value.trim() || 'home-shutter-8b04',
-        mqttUrl: $('inMqttUrl').value.trim() || 'wss://broker.emqx.io:8084/mqtt',
-        mqttUser: $('inMqttUser').value.trim(),
-        mqttPass: $('inMqttPass').value,
-        confirm: $('inConfirm').checked
-      };
+      const typedAdminKey = $('inAdminKey').value.trim();
+      if (typedAdminKey.length >= 12) {
+        appCfg.uid = 'admin';
+        appCfg.userName = '屋主';
+        appCfg.key = typedAdminKey;
+        $('inAdminKey').value = '';
+      }
+      appCfg.confirm = $('inConfirm').checked;
       store.set(appCfg);
-      $('settingsPanel').classList.remove('show');
+      refreshAuthUi();
+      closeSettings();
       if (mode === 'wifi') connectMqtt();
-      alert('本機連線設定已儲存！');
+    };
+
+    $('btnUnbind').onclick = () => {
+      if (!confirm('確定要清除本機手機的授權金鑰嗎？（清除後需重新綁定才能操作）')) return;
+      appCfg.uid = '';
+      appCfg.userName = '';
+      appCfg.key = '';
+      store.set(appCfg);
+      refreshAuthUi();
+    };
+
+    $('btnAddUser').onclick = async () => {
+      const name = $('inNewUserName').value.trim();
+      if (!name) return alert('請先輸入家人手機名稱（例如：媽媽手機）');
+      const userId = 'm' + randomKey(4).toLowerCase();
+      const userKey = randomKey(24);
+
+      const ok = await sendCommand('ADD_USER', { userId, userName: name, userKey }, true);
+      if (!ok) return;
+
+      $('inNewUserName').value = '';
+      const baseUrl = location.origin + location.pathname;
+      const token = encodeB64Url({
+        u: userId,
+        n: name,
+        k: userKey,
+        d: appCfg.deviceId,
+        m: appCfg.mqttUrl
+      });
+      latestBindUrl = `${baseUrl}#bind=${token}`;
+      $('bindResultText').textContent = `✅ 已送出「${name}」授權給 ESP32！請點下方按鈕複製專屬綁定連結，私訊給對方點擊即可自動綁定（勿公開分享）。`;
+      $('bindResultBox').classList.add('show');
+    };
+
+    $('btnCopyBindUrl').onclick = async () => {
+      if (!latestBindUrl) return;
+      try {
+        await navigator.clipboard.writeText(latestBindUrl);
+        alert('✅ 已複製專屬綁定連結！直接貼給家人點開就能自動綁定。');
+      } catch {
+        prompt('請手動複製以下專屬連結傳給家人：', latestBindUrl);
+      }
+    };
+
+    $('btnSaveAdv').onclick = () => {
+      appCfg.deviceId = $('inDeviceId').value.trim() || 'home-shutter-8b04';
+      appCfg.mqttUrl  = $('inMqttUrl').value.trim() || 'wss://broker.emqx.io:8084/mqtt';
+      appCfg.mqttUser = $('inMqttUser').value.trim();
+      appCfg.mqttPass = $('inMqttPass').value;
+      store.set(appCfg);
+      closeSettings();
+      if (mode === 'wifi') connectMqtt();
     };
 
     $('btnPushHwCfg').onclick = () => {
@@ -761,6 +973,7 @@
       const jogMs   = Math.round(Number($('rngJogSec').value) * 1000);
       const activeLow = $('selActiveLow').value === 'true';
       sendCommand('SET_CFG', { closeMs, jogMs, activeLow }, true);
+      closeSettings();
     };
 
     $('btnPushWifi').onclick = () => {
@@ -769,9 +982,10 @@
       if (!ssid) return alert('請輸入家中 2.4GHz Wi-Fi 名稱');
       sendCommand('SET_WIFI', { ssid, pass }, true);
       alert('已傳送新 Wi-Fi 設定給 ESP32，請稍候數秒自動連線！');
+      closeSettings();
     };
 
-    // 註冊離線 Service Worker 與 Android 一鍵安裝 PWA 按鈕
+    // PWA 離線 Service Worker + 一鍵安裝
     let deferredInstallPrompt = null;
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
@@ -781,7 +995,7 @@
     window.addEventListener('beforeinstallprompt', (e) => {
       e.preventDefault();
       deferredInstallPrompt = e;
-      $('btnInstallPwa').style.display = 'inline-block';
+      $('btnInstallPwa').style.display = 'inline-flex';
     });
     $('btnInstallPwa').onclick = async () => {
       if (!deferredInstallPrompt) return;
@@ -791,14 +1005,14 @@
       deferredInstallPrompt = null;
     };
 
-    // 初始化表單數值並自動連線
     window.addEventListener('load', () => {
-      $('inPin').value = appCfg.pin;
+      processHashBind();
       $('inDeviceId').value = appCfg.deviceId;
       $('inMqttUrl').value = appCfg.mqttUrl;
       $('inMqttUser').value = appCfg.mqttUser;
       $('inMqttPass').value = appCfg.mqttPass;
       $('inConfirm').checked = appCfg.confirm;
+      refreshAuthUi();
       switchMode('wifi');
     });
   </script>
