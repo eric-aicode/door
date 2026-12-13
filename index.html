@@ -138,6 +138,13 @@
       font-size: 0.88rem; font-weight: 600; cursor: pointer; flex-shrink: 0;
     }
     .ble-connect-bar.show { display: block; }
+    .ble-unsupported {
+      display: none; padding: 10px 12px; border-radius: 12px;
+      border: 1px solid rgba(244, 63, 94, 0.45);
+      background: rgba(244, 63, 94, 0.14); color: #fecdd3;
+      font-size: 0.8rem; line-height: 1.45; flex-shrink: 0;
+    }
+    .ble-unsupported.show { display: block; }
 
     .status-strip {
       background: var(--glass);
@@ -177,6 +184,7 @@
     .btn-down { background: linear-gradient(135deg, #2563eb, #38bdf8); box-shadow: 0 8px 24px rgba(37, 99, 235, 0.26); }
 
     .sub-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; flex-shrink: 0; }
+    .sub-grid.single-col { grid-template-columns: 1fr; }
     .mini-btn {
       background: var(--glass); border: 1px solid var(--glass-border); backdrop-filter: blur(12px);
       border-radius: 16px; padding: 13px 10px; color: var(--text); font-size: 0.94rem; font-weight: 600;
@@ -285,12 +293,17 @@
         </div>
       </div>
 
-      <div class="mode-seg">
+      <div class="mode-seg" id="modeSeg">
         <button class="active-wifi" id="btnModeWifi">🌐 Wi-Fi 遠端</button>
         <button id="btnModeBle">🔵 藍牙備援</button>
       </div>
 
       <button class="ble-connect-bar" id="btnBleConnect">📡 點此掃描並連線至 HomeShutter 藍牙</button>
+      <div class="ble-unsupported" id="bleUnsupportedBox">
+        ⚠️ 目前這個瀏覽器不支援「網頁藍牙」：<br/>
+        • <b>Android</b> 請改用 <b>Chrome</b> 或 <b>Edge</b> 開啟<br/>
+        • <b>iPhone</b> 請到 App Store 免費安裝 <b>Bluefy</b> 瀏覽器開啟本網址
+      </div>
 
       <div class="status-strip">
         <div class="strip-main">
@@ -337,12 +350,12 @@
           <span class="ctrl-tag" id="downTag">10.0s</span>
         </button>
 
-        <div class="sub-grid">
+        <div class="sub-grid single-col" id="subGrid">
           <button class="mini-btn jog" id="btnJog">
             <span>⇣ 補縫微調下壓</span>
             <small id="jogSubLabel">下壓 0.6s 自動停</small>
           </button>
-          <button class="mini-btn aux" id="btnAux">
+          <button class="mini-btn aux admin-only" id="btnAux">
             <span>🔒 CH4 安全鎖</span>
             <small id="auxSub">目前：關閉</small>
           </button>
@@ -385,9 +398,14 @@
         <div class="user-list" id="userList">
           <div class="hint">尚無家人手機，可在下方新增。</div>
         </div>
+        <div class="field">
+          <input type="text" id="inNewUserName" placeholder="輸入家人名稱 (如：媽媽手機)" maxlength="16" />
+        </div>
         <div class="row">
-          <input type="text" id="inNewUserName" placeholder="輸入名稱 (如：媽媽手機)" maxlength="16"
-                 style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(15,23,42,0.72);color:#fff;font-size:0.9rem;" />
+          <select id="selNewUserWifi" style="flex:1;padding:10px 12px;border-radius:10px;border:1px solid rgba(255,255,255,0.14);background:rgba(15,23,42,0.72);color:#fff;font-size:0.88rem;">
+            <option value="false">🔵 僅限門前藍牙 (不能遠端)</option>
+            <option value="true">🌐 Wi-Fi 遠端 + 藍牙皆可</option>
+          </select>
           <button class="btn-action btn-green" id="btnAddUser" style="width:auto;padding:0 16px;">➕ 授權</button>
         </div>
         <div class="bind-box" id="bindResultBox">
@@ -556,6 +574,7 @@
             uid: '',
             userName: '',
             key: '',
+            allowWifi: true,
             deviceId: 'home-shutter-8b04',
             mqttUrl: 'wss://broker.emqx.io:8084/mqtt',
             mqttUser: '',
@@ -563,7 +582,7 @@
             confirm: false
           }, JSON.parse(localStorage.getItem(STORE_KEY) || '{}'));
         } catch {
-          return { uid: '', userName: '', key: '', deviceId: 'home-shutter-8b04', mqttUrl: 'wss://broker.emqx.io:8084/mqtt', mqttUser: '', mqttPass: '', confirm: false };
+          return { uid: '', userName: '', key: '', allowWifi: true, deviceId: 'home-shutter-8b04', mqttUrl: 'wss://broker.emqx.io:8084/mqtt', mqttUser: '', mqttPass: '', confirm: false };
         }
       },
       set(v) { localStorage.setItem(STORE_KEY, JSON.stringify(v)); }
@@ -598,20 +617,31 @@
     function refreshAuthUi() {
       const isAdmin = (appCfg.uid === 'admin' && appCfg.key.length >= 12);
       const isBound = (appCfg.uid.length > 0 && appCfg.key.length >= 12);
+      const canUseWifi = isAdmin || !isBound || (appCfg.allowWifi !== false);
 
       $('shell').classList.toggle('is-admin', isAdmin);
+      $('subGrid').classList.toggle('single-col', !isAdmin);
+
+      // 若是「僅限藍牙」的家人，直接隱藏 Wi-Fi 分頁並強制鎖定藍牙模式
+      if (!canUseWifi) {
+        $('modeSeg').style.display = 'none';
+        if (mode !== 'ble') switchMode('ble');
+      } else {
+        $('modeSeg').style.display = 'grid';
+      }
 
       const chip = $('roleChip');
       if (isAdmin) {
         chip.className = 'role-chip admin';
         chip.textContent = '👑 屋主';
-        $('authStatusDesc').textContent = '✅ 已綁定為【👑 屋主最高管理手機】，可控制鐵捲門、調整秒數並管理家人授權白名單。';
+        $('authStatusDesc').textContent = '✅ 已綁定為【👑 屋主最高管理手機】，擁有全部操作、安全鎖、秒數調整與白名單管理權限。';
         $('adminKeyInputWrap').style.display = 'none';
         $('btnUnbind').style.display = 'block';
       } else if (isBound) {
+        const permTxt = canUseWifi ? '🌐 Wi-Fi + 藍牙' : '🔵 僅限門前藍牙';
         chip.className = 'role-chip';
         chip.textContent = '📱 ' + (appCfg.userName || appCfg.uid);
-        $('authStatusDesc').textContent = `✅ 此手機已獲得屋主授權（${appCfg.userName || appCfg.uid}），可直接透過 Wi-Fi 或藍牙操作鐵捲門。`;
+        $('authStatusDesc').textContent = `✅ 已授權手機（${appCfg.userName || appCfg.uid}）｜權限：開／停／關門（${permTxt}）`;
         $('adminKeyInputWrap').style.display = 'none';
         $('btnUnbind').style.display = 'block';
       } else {
@@ -635,10 +665,11 @@
       arr.forEach((u) => {
         const div = document.createElement('div');
         div.className = 'user-item';
+        const permLabel = u.w ? '🌐 Wi-Fi + 藍牙' : '🔵 僅限門前藍牙';
         div.innerHTML = `
           <div class="user-meta">
             <strong>📱 ${escapeHtml(u.n || u.id)}</strong>
-            <small>編號：${escapeHtml(u.id)}</small>
+            <small>${permLabel}｜編號 ${escapeHtml(u.id)}</small>
           </div>
           <button class="btn-del">🗑️ 移除</button>
         `;
@@ -710,13 +741,16 @@
           appCfg.uid = raw.u;
           appCfg.userName = raw.n || (raw.u === 'admin' ? '屋主' : raw.u);
           appCfg.key = raw.k;
+          appCfg.allowWifi = (raw.u === 'admin') ? true : (raw.w === true);
           if (raw.d) appCfg.deviceId = raw.d;
           if (raw.m) appCfg.mqttUrl = raw.m;
           store.set(appCfg);
-          // 立刻從網址列抹除密鑰，避免留在瀏覽紀錄或截圖外洩！
           history.replaceState(null, '', location.pathname + location.search);
           refreshAuthUi();
-          alert(`✅ 手機綁定成功！\n授權身份：${appCfg.uid === 'admin' ? '👑 屋主管理模式' : '📱 ' + appCfg.userName}`);
+          const roleDesc = appCfg.uid === 'admin'
+            ? '👑 屋主管理模式'
+            : `📱 ${appCfg.userName}（${appCfg.allowWifi ? 'Wi-Fi + 藍牙' : '僅限門前藍牙'}）`;
+          alert(`✅ 手機綁定成功！\n授權身份：${roleDesc}`);
         }
       } catch {
         alert('綁定連結格式無效或已損毀，請向屋主重新取得。');
@@ -876,12 +910,15 @@
       mode = newMode;
       $('btnModeWifi').className = mode === 'wifi' ? 'active-wifi' : '';
       $('btnModeBle').className  = mode === 'ble'  ? 'active-ble'  : '';
-      $('btnBleConnect').classList.toggle('show', mode === 'ble');
+      const bleSupported = !!navigator.bluetooth;
+      $('btnBleConnect').classList.toggle('show', mode === 'ble' && bleSupported);
+      $('bleUnsupportedBox').classList.toggle('show', mode === 'ble' && !bleSupported);
 
       if (mode === 'wifi') connectMqtt();
       else {
         disconnectMqtt();
-        if (bleReady) setBadge('ok', '藍牙 BLE 已連線');
+        if (!bleSupported) setBadge('err', '此瀏覽器不支援藍牙');
+        else if (bleReady) setBadge('ok', '藍牙 BLE 已連線');
         else setBadge('warn', '請點上方按鈕連線藍牙');
       }
     }
@@ -928,10 +965,11 @@
     $('btnAddUser').onclick = async () => {
       const name = $('inNewUserName').value.trim();
       if (!name) return alert('請先輸入家人手機名稱（例如：媽媽手機）');
+      const allowWifi = $('selNewUserWifi').value === 'true';
       const userId = 'm' + randomKey(4).toLowerCase();
       const userKey = randomKey(24);
 
-      const ok = await sendCommand('ADD_USER', { userId, userName: name, userKey }, true);
+      const ok = await sendCommand('ADD_USER', { userId, userName: name, userKey, allowWifi }, true);
       if (!ok) return;
 
       $('inNewUserName').value = '';
@@ -940,11 +978,13 @@
         u: userId,
         n: name,
         k: userKey,
+        w: allowWifi,
         d: appCfg.deviceId,
         m: appCfg.mqttUrl
       });
       latestBindUrl = `${baseUrl}#bind=${token}`;
-      $('bindResultText').textContent = `✅ 已送出「${name}」授權給 ESP32！請點下方按鈕複製專屬綁定連結，私訊給對方點擊即可自動綁定（勿公開分享）。`;
+      const pTxt = allowWifi ? '🌐 Wi-Fi 遠端 + 藍牙' : '🔵 僅限門前藍牙';
+      $('bindResultText').textContent = `✅ 已授權「${name}」（${pTxt}）！請複製下方專屬連結私訊給對方點擊即可綁定。`;
       $('bindResultBox').classList.add('show');
     };
 
@@ -1013,7 +1053,8 @@
       $('inMqttPass').value = appCfg.mqttPass;
       $('inConfirm').checked = appCfg.confirm;
       refreshAuthUi();
-      switchMode('wifi');
+      const canUseWifi = (appCfg.uid === 'admin') || !appCfg.uid || (appCfg.allowWifi !== false);
+      switchMode(canUseWifi ? 'wifi' : 'ble');
     });
   </script>
 </body>
