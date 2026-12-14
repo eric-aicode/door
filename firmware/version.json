@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.8",
+    "version":  "1.0.9",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.8: Pure dual Wi-Fi + BLE (ESP-NOW completely removed)",
-    "size":  1475344,
-    "updatedAt":  "2026-12-13 21:51:17"
+    "notes":  "v1.0.9: Dual Wi-Fi signal scanner, one-tap manual Wi-Fi switch \u0026 failure reason diagnostics",
+    "size":  1481264,
+    "updatedAt":  "2026-12-14 21:00:43"
 }

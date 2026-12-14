@@ -264,6 +264,35 @@
       border: 1px solid rgba(244, 63, 94, 0.45); background: rgba(244, 63, 94, 0.16);
       color: #fda4af; border-radius: 9px; padding: 7px 11px; font-size: 0.88rem; font-weight: 600; cursor: pointer;
     }
+    .wifi-slot-list { display: flex; flex-direction: column; gap: 8px; }
+    .wifi-slot-item {
+      display: flex; align-items: center; justify-content: space-between; gap: 10px;
+      padding: 11px 13px; border-radius: 12px;
+      background: rgba(15, 23, 42, 0.55); border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+    .wifi-slot-item.active {
+      border-color: rgba(16, 185, 129, 0.5); background: rgba(16, 185, 129, 0.1);
+    }
+    .wifi-slot-meta { min-width: 0; }
+    .wifi-slot-meta strong { display: block; font-size: 0.96rem; color: #f8fafc; word-break: break-all; }
+    .wifi-slot-meta small { display: block; font-size: 0.82rem; color: var(--muted); margin-top: 2px; }
+    .sig-good { color: #6ee7b7; font-weight: 700; }
+    .sig-mid  { color: #fcd34d; font-weight: 700; }
+    .sig-weak { color: #fda4af; font-weight: 700; }
+    .btn-wifi-sw {
+      border: 1px solid rgba(56, 189, 248, 0.45); background: rgba(56, 189, 248, 0.16);
+      color: #7dd3fc; border-radius: 9px; padding: 7px 12px; font-size: 0.84rem;
+      font-weight: 700; cursor: pointer; white-space: nowrap; flex-shrink: 0;
+    }
+    .btn-wifi-sw.connected {
+      border-color: rgba(16, 185, 129, 0.45); background: rgba(16, 185, 129, 0.18);
+      color: #6ee7b7; cursor: default;
+    }
+    .btn-wifi-scan {
+      border: 1px solid rgba(255, 255, 255, 0.2); background: rgba(255, 255, 255, 0.1);
+      color: #e2e8f0; border-radius: 8px; padding: 5px 10px; font-size: 0.78rem;
+      font-weight: 700; cursor: pointer;
+    }
     .bind-box {
       display: none; flex-direction: column; gap: 8px;
       padding: 12px; border-radius: 12px;
@@ -497,6 +526,18 @@
           <input type="range" id="rngJogSec" min="0.4" max="1.5" step="0.1" value="0.6" />
         </div>
         <button class="btn-action btn-amber" id="btnPushHwCfg">同步寫入到鐵捲門</button>
+      </div>
+
+      <!-- 雙 Wi-Fi 訊號監測與手動切換 (僅屋主可見！) -->
+      <div class="card admin-only">
+        <h3>
+          <span>📶 雙 Wi-Fi 訊號與切換</span>
+          <button class="btn-wifi-scan" id="btnScanWifi" type="button">🔍 掃描訊號</button>
+        </h3>
+        <div class="wifi-slot-list" id="wifiSlotList">
+          <div class="hint">等待控制器回傳 Wi-Fi 資訊...</div>
+        </div>
+        <div class="hint" id="wifiSwitchHint">點擊「🔍 掃描訊號」可同時查看兩個 Wi-Fi 的 2.4GHz 強度；手動切換若失敗會於 10 秒內自動切回並顯示原因。</div>
       </div>
 
       <!-- 雲端無線更新韌體 (僅屋主可見！) -->
@@ -823,6 +864,72 @@
       });
     }
 
+    function formatRssiHtml(rssi, ch, scanDone) {
+      if (typeof rssi === 'number' && rssi < 0) {
+        const cls = rssi >= -70 ? 'sig-good' : (rssi >= -82 ? 'sig-mid' : 'sig-weak');
+        const chTxt = (typeof ch === 'number' && ch > 0) ? ` (CH ${ch})` : '';
+        return `<span class="${cls}">${rssi} dBm</span>${chTxt}`;
+      }
+      if (scanDone) return '<span class="sig-weak">掃不到（無訊號或非 2.4GHz）</span>';
+      return '<span>尚未掃描（點右上角掃描）</span>';
+    }
+
+    function renderWifiSlots(data) {
+      const box = $('wifiSlotList');
+      const scanBtn = $('btnScanWifi');
+      if (!box) return;
+      if (scanBtn) {
+        scanBtn.textContent = data.scanning ? '⏳ 掃描中...' : '🔍 掃描訊號';
+        scanBtn.disabled = !!data.scanning;
+      }
+
+      const slots = [
+        { idx: 0, tag: '主 Wi-Fi', ssid: data.ssid1 || '', rssi: data.rssi1 || 0, ch: data.ch1 || 0 },
+        { idx: 1, tag: '備援 Wi-Fi', ssid: data.ssid2 || '', rssi: data.rssi2 || 0, ch: data.ch2 || 0 }
+      ];
+      const cur = data.curSsid || '';
+      const scanDone = !!data.scanDone;
+
+      box.innerHTML = '';
+      slots.forEach((s) => {
+        const div = document.createElement('div');
+        const isCur = !!s.ssid && s.ssid === cur && !!data.wifi;
+        div.className = 'wifi-slot-item' + (isCur ? ' active' : '');
+
+        if (!s.ssid) {
+          div.innerHTML = `
+            <div class="wifi-slot-meta">
+              <strong>${s.tag}：（未設定）</strong>
+              <small>可於下方「進階工程設定」新增第二組 Wi-Fi</small>
+            </div>
+          `;
+        } else {
+          const btnHtml = isCur
+            ? `<button class="btn-wifi-sw connected" type="button" disabled>● 連線中</button>`
+            : `<button class="btn-wifi-sw" type="button" data-slot="${s.idx}">切換到此</button>`;
+          div.innerHTML = `
+            <div class="wifi-slot-meta">
+              <strong>${s.tag}：${escapeHtml(s.ssid)}</strong>
+              <small>訊號：${formatRssiHtml(s.rssi, s.ch, scanDone)}</small>
+            </div>
+            ${btnHtml}
+          `;
+          const btn = div.querySelector('button[data-slot]');
+          if (btn) {
+            btn.onclick = () => {
+              if (!confirm(`確定要手動將鐵捲門切換連線到「${s.ssid}」嗎？\n（若連不上會於 10 秒內自動切回原本 Wi-Fi 並回報原因）`)) return;
+              sendCommand('SWITCH_WIFI', { slot: s.idx }, true);
+            };
+          }
+        }
+        box.appendChild(div);
+      });
+
+      if ($('wifiSwitchHint') && data.event && (data.event.includes('切換') || data.event.includes('掃描'))) {
+        $('wifiSwitchHint').textContent = '狀態：' + data.event;
+      }
+    }
+
     function escapeHtml(s) {
       return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
@@ -856,6 +963,7 @@
       if (typeof data.ssid2 === 'string' && $('inEspWifiSsid2') && document.activeElement !== $('inEspWifiSsid2') && !$('inEspWifiSsid2').value) {
         $('inEspWifiSsid2').value = data.ssid2;
       }
+      renderWifiSlots(data);
       if (Array.isArray(data.users)) renderUsers(data.users);
 
       $('metaCfg').textContent = `${(latestCloseMs / 1000).toFixed(1)}s / ${(latestJogMs / 1000).toFixed(1)}s`;
@@ -1103,6 +1211,7 @@
     }
 
     $('btnOpenSettings').onclick = () => { openSettings(); if (appCfg.uid === 'admin') checkCloudOta(true); };
+    $('btnScanWifi').onclick = () => sendCommand('SCAN_WIFI', {}, true);
     $('btnCheckOta').onclick = () => checkCloudOta(false);
     $('btnStartOta').onclick = async () => {
       await checkCloudOta(true);
