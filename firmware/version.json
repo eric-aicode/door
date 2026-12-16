@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.10",
+    "version":  "1.0.11",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.10: Hardware esp_timer auto-stop \u0026 non-blocking network safety during door closing",
-    "size":  1482464,
-    "updatedAt":  "2026-12-16 19:20:10"
+    "notes":  "v1.0.11: Smart nonce sync on wake \u0026 seamless auto-retry (no false auth errors)",
+    "size":  1482640,
+    "updatedAt":  "2026-12-16 19:47:05"
 }

@@ -755,6 +755,8 @@
     let latestBindUrl = '';
     let currentFwVer = '';
     let cloudFwInfo = null;
+    let pendingRetry = null;
+    let lastWakePingAt = 0;
 
     const $ = (id) => document.getElementById(id);
 
@@ -936,6 +938,15 @@
 
     function applyStatusData(data) {
       if (data.nonce) latestNonce = data.nonce;
+      if (data.nonceErr === true) {
+        if (pendingRetry && !pendingRetry.retried && (Date.now() - pendingRetry.sentAt < 4000) && latestNonce) {
+          const r = pendingRetry;
+          r.retried = true;
+          sendCommand(r.cmd, r.extra, true, true);
+        }
+        return;
+      }
+      pendingRetry = null;
       if (data.ver) {
         currentFwVer = data.ver;
         $('fwCurrentBadge').textContent = `目前：v${currentFwVer}`;
@@ -1133,8 +1144,8 @@
     }
 
     // ================ 統一認證送指令 ================
-    async function sendCommand(cmd, extra = {}, skipConfirm = false) {
-      if (navigator.vibrate) navigator.vibrate(25);
+    async function sendCommand(cmd, extra = {}, skipConfirm = false, isRetry = false) {
+      if (!isRetry && navigator.vibrate) navigator.vibrate(25);
 
       if (!skipConfirm && appCfg.confirm && (cmd === 'UP' || cmd === 'DOWN_AUTO')) {
         const label = cmd === 'UP' ? '開啟鐵捲門' : `關閉鐵捲門（${(latestCloseMs / 1000).toFixed(1)} 秒自動停）`;
@@ -1150,6 +1161,10 @@
       if (!latestNonce) {
         alert('尚未取得控制器狀態，請先確認已連線。');
         return false;
+      }
+
+      if (!isRetry) {
+        pendingRetry = { cmd, extra, sentAt: Date.now(), retried: false };
       }
 
       const auth = sha256Hex16(`${appCfg.key}:${appCfg.uid}:${latestNonce}:${cmd}`);
@@ -1395,6 +1410,23 @@
       $('inappOverlay').classList.remove('show');
       bootApp();
     };
+
+    function syncOnWake() {
+      if (mode !== 'wifi') return;
+      const now = Date.now();
+      if (now - lastWakePingAt < 2000) return;
+      lastWakePingAt = now;
+      if (mqttClient && mqttClient.connected) {
+        mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
+      } else {
+        connectMqtt();
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') syncOnWake();
+    });
+    window.addEventListener('focus', syncOnWake);
 
     window.addEventListener('load', () => {
       // 若在 LINE / FB 內建瀏覽器打開，先暫緩消耗 #bind= 連結，讓使用者一鍵跳去 Chrome / Safari 再綁定！
