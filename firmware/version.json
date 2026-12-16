@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.9",
+    "version":  "1.0.10",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.9: Dual Wi-Fi signal scanner, one-tap manual Wi-Fi switch \u0026 failure reason diagnostics",
-    "size":  1481264,
-    "updatedAt":  "2026-12-14 21:00:43"
+    "notes":  "v1.0.10: Hardware esp_timer auto-stop \u0026 non-blocking network safety during door closing",
+    "size":  1482464,
+    "updatedAt":  "2026-12-16 19:20:10"
 }
