@@ -632,7 +632,7 @@
     </section>
   </div>
 
-  <script src="https://unpkg.com/mqtt@5.10.1/dist/mqtt.min.js" defer></script>
+  <script src="./mqtt.min.js"></script>
   <script>
     // ================ 純 JS SHA-256 ================
     function sha256Hex16(ascii) {
@@ -757,6 +757,9 @@
     let cloudFwInfo = null;
     let pendingRetry = null;
     let lastWakePingAt = 0;
+    let lastStatusAt = 0;
+    let wakeVerifyTimer = null;
+    let mqttConnectingGuard = null;
 
     const $ = (id) => document.getElementById(id);
 
@@ -937,6 +940,8 @@
     }
 
     function applyStatusData(data) {
+      lastStatusAt = Date.now();
+      if (wakeVerifyTimer) { clearTimeout(wakeVerifyTimer); wakeVerifyTimer = null; }
       if (data.nonce) latestNonce = data.nonce;
       if (data.nonceErr === true) {
         if (pendingRetry && !pendingRetry.retried && (Date.now() - pendingRetry.sentAt < 4000) && latestNonce) {
@@ -1030,15 +1035,20 @@
       if (mode !== 'wifi') return;
 
       if (typeof window.mqtt === 'undefined') {
-        setBadge('err', '離線中（請切藍牙）');
-        $('eventText').textContent = '目前無網路，請切換【🔵 藍牙備援】直接控制';
+        setBadge('warn', '載入連線元件中...');
+        setTimeout(() => { if (mode === 'wifi' && !mqttClient) connectMqtt(); }, 800);
         return;
       }
 
-      setBadge('warn', '連線雲端中...');
+      if (navigator.onLine === false) {
+        setBadge('err', '手機目前無網路（可切藍牙）');
+        return;
+      }
+
+      setBadge('warn', '自動連線雲端中...');
       const opts = {
         clientId: 'web-' + Math.random().toString(16).slice(2, 10),
-        clean: true, connectTimeout: 8000, reconnectPeriod: 4000
+        clean: true, connectTimeout: 5000, reconnectPeriod: 2000, keepalive: 15
       };
       if (appCfg.mqttUser) opts.username = appCfg.mqttUser;
       if (appCfg.mqttPass) opts.password = appCfg.mqttPass;
@@ -1051,9 +1061,14 @@
       const topicOnline = `shutter/${appCfg.deviceId}/online`;
 
       mqttClient.on('connect', () => {
+        if (mqttConnectingGuard) { clearTimeout(mqttConnectingGuard); mqttConnectingGuard = null; }
         mqttClient.subscribe([topicStatus, topicLogs, topicOnline]);
-        setBadge('warn', '雲端已連，等待裝置...');
+        setBadge('warn', '雲端已連，同步門況...');
         mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
+      });
+
+      mqttClient.on('reconnect', () => {
+        if (mode === 'wifi') setBadge('warn', '自動重連雲端中...');
       });
 
       mqttClient.on('message', (topic, message) => {
@@ -1069,11 +1084,24 @@
         }
       });
 
-      mqttClient.on('error', () => setBadge('err', '雲端連線錯誤'));
-      mqttClient.on('offline', () => setBadge('err', '網路已中斷 (可切藍牙)'));
+      mqttClient.on('error', () => {
+        if (mode === 'wifi') setBadge('warn', '雲端不穩，自動重試中...');
+      });
+      mqttClient.on('offline', () => {
+        if (mode === 'wifi') setBadge('warn', navigator.onLine === false ? '無網路（可切藍牙）' : '連線中斷，自動重連中...');
+      });
+
+      // 若 WebSocket 卡在半死不活超過 6 秒沒連上，主動重建一條乾淨連線
+      mqttConnectingGuard = setTimeout(() => {
+        if (mode === 'wifi' && (!mqttClient || !mqttClient.connected)) {
+          connectMqtt();
+        }
+      }, 6500);
     }
 
     function disconnectMqtt() {
+      if (wakeVerifyTimer) { clearTimeout(wakeVerifyTimer); wakeVerifyTimer = null; }
+      if (mqttConnectingGuard) { clearTimeout(mqttConnectingGuard); mqttConnectingGuard = null; }
       if (mqttClient) { try { mqttClient.end(true); } catch {} mqttClient = null; }
       mqttOnline = false;
     }
@@ -1411,22 +1439,40 @@
       bootApp();
     };
 
-    function syncOnWake() {
+    function syncOnWake(force = false) {
       if (mode !== 'wifi') return;
       const now = Date.now();
-      if (now - lastWakePingAt < 2000) return;
+      if (!force && (now - lastWakePingAt < 1500)) return;
       lastWakePingAt = now;
-      if (mqttClient && mqttClient.connected) {
-        mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
-      } else {
+
+      if (!mqttClient || !mqttClient.connected) {
         connectMqtt();
+        return;
       }
+
+      const pingSentAt = now;
+      try {
+        mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
+      } catch {
+        connectMqtt();
+        return;
+      }
+
+      // 僵屍 WebSocket 偵測：若手機從背景喚醒後 2.5 秒內沒收到回應，直接重建一條新連線 (等同手動重按 Wi-Fi)
+      if (wakeVerifyTimer) clearTimeout(wakeVerifyTimer);
+      wakeVerifyTimer = setTimeout(() => {
+        if (mode === 'wifi' && lastStatusAt < pingSentAt) {
+          connectMqtt();
+        }
+      }, 2500);
     }
 
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') syncOnWake();
+      if (document.visibilityState === 'visible') syncOnWake(true);
     });
-    window.addEventListener('focus', syncOnWake);
+    window.addEventListener('pageshow', () => syncOnWake(true));
+    window.addEventListener('focus', () => syncOnWake(false));
+    window.addEventListener('online', () => syncOnWake(true));
 
     window.addEventListener('load', () => {
       // 若在 LINE / FB 內建瀏覽器打開，先暫緩消耗 #bind= 連結，讓使用者一鍵跳去 Chrome / Safari 再綁定！

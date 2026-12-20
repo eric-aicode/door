@@ -1,7 +1,8 @@
-const CACHE_NAME = 'home-shutter-pwa-v24';
+const CACHE_NAME = 'home-shutter-pwa-v25';
 const CORE_ASSETS = [
   './',
   './index.html',
+  './mqtt.min.js',
   './manifest.json',
   './icon-192.png',
   './icon-512.png'
