@@ -570,12 +570,12 @@
           </div>
           <div class="row">
             <div class="field" style="flex:1">
-              <label>MQTT 帳號 (EMQX Cloud 必填)</label>
+              <label>MQTT 帳號 (EMQX 帳號 / flespi Token)</label>
               <input type="text" id="inMqttUser" placeholder="公開版免填" />
             </div>
             <div class="field" style="flex:1">
-              <label>MQTT 密碼 (EMQX Cloud 必填)</label>
-              <input type="password" id="inMqttPass" placeholder="公開版免填" />
+              <label>MQTT 密碼 (EMQX 必填 / flespi 留白)</label>
+              <input type="password" id="inMqttPass" placeholder="公開版/flespi 留白" />
             </div>
           </div>
           <div class="hint" id="espMqttHint" style="margin-top:-2px;">ESP32 目前雲端：--</div>
@@ -1427,23 +1427,35 @@
     };
 
     function normalizeMqttEndpoint(rawInput) {
-      let s = (rawInput || '').trim();
-      if (!s) return null;
-      s = s.replace(/^(wss?|mqtts?):\/\//i, '');
+      const raw = (rawInput || '').trim();
+      if (!raw) return null;
+      let s = raw.replace(/^(wss?|mqtts?):\/\//i, '');
       const slashIdx = s.indexOf('/');
       if (slashIdx >= 0) s = s.slice(0, slashIdx);
       const colonIdx = s.indexOf(':');
       if (colonIdx >= 0) s = s.slice(0, colonIdx);
       s = s.trim();
       if (s.length < 4 || /\s/.test(s)) return null;
-      return { host: s, wssUrl: `wss://${s}:8084/mqtt`, espPort: 8883 };
+
+      let wssUrl;
+      if (s.includes('flespi.io')) {
+        wssUrl = `wss://${s}:443`;
+      } else if (/^wss:\/\/[^/]+:\d+/i.test(raw)) {
+        wssUrl = raw;
+      } else {
+        wssUrl = `wss://${s}:8084/mqtt`;
+      }
+      return { host: s, wssUrl, espPort: 8883 };
     }
 
     $('btnPushMqtt').onclick = async () => {
       const parsed = normalizeMqttEndpoint($('inMqttUrl').value);
-      if (!parsed) return alert('請輸入有效的 MQTT 伺服器網域或 WSS 網址（例如：xxxxxx.emqxsl.com 或 wss://xxxxxx.emqxsl.com:8084/mqtt）');
+      if (!parsed) return alert('請輸入有效的 MQTT 伺服器網域或 WSS 網址（例如：mqtt.flespi.io 或 broker.emqx.io）');
       const user = $('inMqttUser').value.trim();
       const pass = $('inMqttPass').value;
+      if (parsed.host.includes('flespi.io') && !user) {
+        return alert('使用 flespi.io 時，請將「Tokens」頁面取得的 Token 貼到「MQTT 帳號」欄位（MQTT 密碼留白即可）！');
+      }
       if (parsed.host.includes('emqxsl.com') && (!user || !pass)) {
         return alert('EMQX Cloud Serverless 必須設定帳號與密碼！請先在 EMQX 控制台 Access Control -> Authentication 新增帳號密碼後再填入。');
       }
