@@ -570,14 +570,16 @@
           </div>
           <div class="row">
             <div class="field" style="flex:1">
-              <label>MQTT 帳號 (選填)</label>
-              <input type="text" id="inMqttUser" placeholder="免填" />
+              <label>MQTT 帳號 (EMQX Cloud 必填)</label>
+              <input type="text" id="inMqttUser" placeholder="公開版免填" />
             </div>
             <div class="field" style="flex:1">
-              <label>MQTT 密碼 (選填)</label>
-              <input type="password" id="inMqttPass" placeholder="免填" />
+              <label>MQTT 密碼 (EMQX Cloud 必填)</label>
+              <input type="password" id="inMqttPass" placeholder="公開版免填" />
             </div>
           </div>
+          <div class="hint" id="espMqttHint" style="margin-top:-2px;">ESP32 目前雲端：--</div>
+          <button class="btn-action btn-primary" id="btnPushMqtt" style="font-size:0.9rem;padding:10px 12px;">☁️ 同步並切換至新 MQTT 雲端 (45秒防呆回退)</button>
           <div class="field">
             <label>Wi-Fi 發射功率（斷線會自動安全退檔）</label>
             <select id="selTxPwr">
@@ -596,7 +598,7 @@
             </select>
           </div>
           <button class="btn-action btn-amber" id="btnPushAdvHw">寫入功率與極性到 ESP32</button>
-          <button class="btn-action btn-subtle" id="btnSaveAdv">套用進階連線設定</button>
+          <button class="btn-action btn-subtle" id="btnSaveAdv">僅套用本機瀏覽器 MQTT 設定</button>
 
           <hr style="border:none;border-top:1px solid rgba(255,255,255,0.08);width:100%;margin:2px 0;" />
 
@@ -1019,6 +1021,10 @@
       }
       if (typeof data.activeLow === 'boolean') $('selActiveLow').value = String(data.activeLow);
       if (data.txPwr && $('selTxPwr')) $('selTxPwr').value = String(data.txPwr);
+      if (typeof data.mHost === 'string' && $('espMqttHint')) {
+        const uInfo = data.mUser ? `帳號：${data.mUser}` : '匿名免帳密';
+        $('espMqttHint').textContent = `ESP32 目前雲端：${data.mHost}:${data.mPort || 8883}（${uInfo}）`;
+      }
       if (typeof data.ssid1 === 'string' && $('inEspWifiSsid') && document.activeElement !== $('inEspWifiSsid') && !$('inEspWifiSsid').value) {
         $('inEspWifiSsid').value = data.ssid1;
       }
@@ -1059,6 +1065,8 @@
           appCfg.allowWifi = (raw.u === 'admin') ? true : (raw.w === true);
           if (raw.d) appCfg.deviceId = raw.d;
           if (raw.m) appCfg.mqttUrl = raw.m;
+          if (typeof raw.mu === 'string') appCfg.mqttUser = raw.mu;
+          if (typeof raw.mp === 'string') appCfg.mqttPass = raw.mp;
           store.set(appCfg);
           history.replaceState(null, '', location.pathname);
           refreshAuthUi();
@@ -1397,7 +1405,9 @@
         k: userKey,
         w: allowWifi,
         d: appCfg.deviceId,
-        m: appCfg.mqttUrl
+        m: appCfg.mqttUrl,
+        mu: appCfg.mqttUser || '',
+        mp: appCfg.mqttPass || ''
       });
       // 加上 ?openExternalBrowser=1，讓 LINE 點擊後自動跳出並改用手機 Chrome / Safari 開啟！
       latestBindUrl = `${baseUrl}?openExternalBrowser=1#bind=${token}`;
@@ -1416,9 +1426,63 @@
       }
     };
 
+    function normalizeMqttEndpoint(rawInput) {
+      let s = (rawInput || '').trim();
+      if (!s) return null;
+      s = s.replace(/^(wss?|mqtts?):\/\//i, '');
+      const slashIdx = s.indexOf('/');
+      if (slashIdx >= 0) s = s.slice(0, slashIdx);
+      const colonIdx = s.indexOf(':');
+      if (colonIdx >= 0) s = s.slice(0, colonIdx);
+      s = s.trim();
+      if (s.length < 4 || /\s/.test(s)) return null;
+      return { host: s, wssUrl: `wss://${s}:8084/mqtt`, espPort: 8883 };
+    }
+
+    $('btnPushMqtt').onclick = async () => {
+      const parsed = normalizeMqttEndpoint($('inMqttUrl').value);
+      if (!parsed) return alert('請輸入有效的 MQTT 伺服器網域或 WSS 網址（例如：xxxxxx.emqxsl.com 或 wss://xxxxxx.emqxsl.com:8084/mqtt）');
+      const user = $('inMqttUser').value.trim();
+      const pass = $('inMqttPass').value;
+      if (parsed.host.includes('emqxsl.com') && (!user || !pass)) {
+        return alert('EMQX Cloud Serverless 必須設定帳號與密碼！請先在 EMQX 控制台 Access Control -> Authentication 新增帳號密碼後再填入。');
+      }
+      if (!confirm(
+        `確定要將 ESP32 與本機網頁一起切換至新 MQTT 雲端嗎？\n\n` +
+        `• ESP32 連線目標：${parsed.host}:8883 (TLS)\n` +
+        `• 手機網頁 WSS：${parsed.wssUrl}\n` +
+        `• 帳號：${user || '(匿名)'}\n\n` +
+        `安全保護：若 45 秒內新雲端連不上，ESP32 會自動退回原本的伺服器，不會失聯。`
+      )) return;
+
+      const ok = await sendCommand('SET_MQTT', {
+        host: parsed.host,
+        port: parsed.espPort,
+        tls: true,
+        user,
+        pass
+      }, true);
+      if (!ok) return;
+
+      $('inMqttUrl').value = parsed.wssUrl;
+      appCfg.deviceId = $('inDeviceId').value.trim() || 'home-shutter-8b04';
+      appCfg.mqttUrl  = parsed.wssUrl;
+      appCfg.mqttUser = user;
+      appCfg.mqttPass = pass;
+      store.set(appCfg);
+      closeSettings();
+      setTimeout(() => { if (mode === 'wifi') connectMqtt(); }, 1200);
+      alert(
+        `✅ 已送出切換指令給 ESP32！手機將在 1 秒後改連新雲端。\n\n` +
+        `⚠️ 若有授權 Wi-Fi 家人（例如透過連結綁定），請記得在「授權家人手機」移除後重新產生連結傳給對方，才會帶入新雲端帳密！`
+      );
+    };
+
     $('btnSaveAdv').onclick = () => {
       appCfg.deviceId = $('inDeviceId').value.trim() || 'home-shutter-8b04';
-      appCfg.mqttUrl  = $('inMqttUrl').value.trim() || 'wss://broker.emqx.io:8084/mqtt';
+      const parsed = normalizeMqttEndpoint($('inMqttUrl').value);
+      appCfg.mqttUrl  = parsed ? parsed.wssUrl : ($('inMqttUrl').value.trim() || 'wss://broker.emqx.io:8084/mqtt');
+      $('inMqttUrl').value = appCfg.mqttUrl;
       appCfg.mqttUser = $('inMqttUser').value.trim();
       appCfg.mqttPass = $('inMqttPass').value;
       store.set(appCfg);

@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.15",
+    "version":  "1.0.16",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.15: Fix 20ms OTA socket timeout bug (now 20s) + all v1.0.14 Wi-Fi priority \u0026 UI fixes",
-    "size":  1484176,
-    "updatedAt":  "2026-12-20 22:10:51"
+    "notes":  "v1.0.16: Remote SET_MQTT with 45s auto-rollback \u0026 EMQX Cloud bind support",
+    "size":  1486384,
+    "updatedAt":  "2026-12-20 23:01:38"
 }
