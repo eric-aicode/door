@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.12",
+    "version":  "1.0.13",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.12: Dedicated FreeRTOS physical-button task (zero network blocking), 6s TLS timeout \u0026 instant auto-connect PWA",
-    "size":  1483760,
-    "updatedAt":  "2026-12-20 21:12:53"
+    "notes":  "v1.0.13: Fix MQTT flapping (15s TLS handshake, 25s keepalive, fixed clientId, smart RSSI failover)",
+    "size":  1483664,
+    "updatedAt":  "2026-12-20 21:29:23"
 }

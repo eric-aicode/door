@@ -952,6 +952,7 @@
         return;
       }
       pendingRetry = null;
+      if (mode === 'wifi' && data.mqtt) mqttOnline = true;
       if (data.ver) {
         currentFwVer = data.ver;
         $('fwCurrentBadge').textContent = `目前：v${currentFwVer}`;
