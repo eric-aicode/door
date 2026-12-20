@@ -760,6 +760,9 @@
     let lastStatusAt = 0;
     let wakeVerifyTimer = null;
     let mqttConnectingGuard = null;
+    let countdownAnimTimer = null;
+    let countdownEndAt = 0;
+    let countdownTotalMs = 0;
 
     const $ = (id) => document.getElementById(id);
 
@@ -939,6 +942,38 @@
       return String(s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
     }
 
+    function stopCountdownAnim() {
+      if (countdownAnimTimer) { clearInterval(countdownAnimTimer); countdownAnimTimer = null; }
+      countdownEndAt = 0;
+      $('progressWrap').classList.remove('show');
+    }
+
+    function renderCountdownTick() {
+      const rem = countdownEndAt - Date.now();
+      if (rem <= 0) {
+        stopCountdownAnim();
+        return;
+      }
+      const total = countdownTotalMs > 0 ? countdownTotalMs : rem;
+      const pct = Math.max(0, Math.min(100, ((total - rem) / total) * 100));
+      $('progressWrap').classList.add('show');
+      $('progressFill').style.width = `${pct}%`;
+      $('progressLabel').textContent = `硬體倒數中，約 ${(rem / 1000).toFixed(1)} 秒後自動按停...`;
+    }
+
+    function startOrSyncCountdown(remMs, totalMs) {
+      const newEndAt = Date.now() + remMs;
+      // 若手機本地已經在平順倒數且誤差小於 1.5 秒，不重設避免網路抖動造成卡頓或倒退
+      if (!countdownAnimTimer || Math.abs(newEndAt - countdownEndAt) > 1500) {
+        countdownEndAt = newEndAt;
+      }
+      countdownTotalMs = totalMs;
+      renderCountdownTick();
+      if (!countdownAnimTimer) {
+        countdownAnimTimer = setInterval(renderCountdownTick, 100);
+      }
+    }
+
     function applyStatusData(data) {
       lastStatusAt = Date.now();
       if (wakeVerifyTimer) { clearTimeout(wakeVerifyTimer); wakeVerifyTimer = null; }
@@ -995,12 +1030,9 @@
       const rem = data.remainMs || 0;
       if (rem > 0 && (data.state === 'CLOSING_AUTO' || data.state === 'JOGGING_DOWN')) {
         const total = data.state === 'CLOSING_AUTO' ? latestCloseMs : latestJogMs;
-        const pct = Math.max(0, Math.min(100, ((total - rem) / total) * 100));
-        $('progressWrap').classList.add('show');
-        $('progressFill').style.width = `${pct}%`;
-        $('progressLabel').textContent = `剩餘 ${(rem / 1000).toFixed(1)} 秒，將自動按下停止...`;
+        startOrSyncCountdown(rem, total);
       } else {
-        $('progressWrap').classList.remove('show');
+        stopCountdownAnim();
       }
     }
 
