@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.14",
+    "version":  "1.0.15",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.14: Wi-Fi-first RF coex, slow BLE adv, no countdown flood, deferred logs \u0026 1.8s ACK auto-retry UI",
-    "size":  1484128,
-    "updatedAt":  "2026-12-20 21:50:02"
+    "notes":  "v1.0.15: Fix 20ms OTA socket timeout bug (now 20s) + all v1.0.14 Wi-Fi priority \u0026 UI fixes",
+    "size":  1484176,
+    "updatedAt":  "2026-12-20 22:10:51"
 }
