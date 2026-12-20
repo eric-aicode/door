@@ -1,7 +1,7 @@
 {
-    "version":  "1.0.13",
+    "version":  "1.0.14",
     "url":  "https://eric-aicode.github.io/door/firmware/firmware.bin",
-    "notes":  "v1.0.13: Fix MQTT flapping (15s TLS handshake, 25s keepalive, fixed clientId, smart RSSI failover)",
-    "size":  1483664,
-    "updatedAt":  "2026-12-20 21:29:23"
+    "notes":  "v1.0.14: Wi-Fi-first RF coex, slow BLE adv, no countdown flood, deferred logs \u0026 1.8s ACK auto-retry UI",
+    "size":  1484128,
+    "updatedAt":  "2026-12-20 21:50:02"
 }

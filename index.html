@@ -760,6 +760,8 @@
     let lastStatusAt = 0;
     let wakeVerifyTimer = null;
     let mqttConnectingGuard = null;
+    let cmdAckTimer = null;
+    let queuedOfflineCmd = null;
     let countdownAnimTimer = null;
     let countdownEndAt = 0;
     let countdownTotalMs = 0;
@@ -979,14 +981,22 @@
       if (wakeVerifyTimer) { clearTimeout(wakeVerifyTimer); wakeVerifyTimer = null; }
       if (data.nonce) latestNonce = data.nonce;
       if (data.nonceErr === true) {
-        if (pendingRetry && !pendingRetry.retried && (Date.now() - pendingRetry.sentAt < 4000) && latestNonce) {
+        if (pendingRetry && !pendingRetry.retried && (Date.now() - pendingRetry.sentAt < 4500) && latestNonce) {
           const r = pendingRetry;
           r.retried = true;
           sendCommand(r.cmd, r.extra, true, true);
         }
         return;
       }
+      if (cmdAckTimer) { clearTimeout(cmdAckTimer); cmdAckTimer = null; }
       pendingRetry = null;
+      if (queuedOfflineCmd && latestNonce && mode === 'wifi' && mqttClient && mqttClient.connected) {
+        const q = queuedOfflineCmd;
+        queuedOfflineCmd = null;
+        if (Date.now() < q.expiresAt) {
+          sendCommand(q.cmd, q.extra, true, true);
+        }
+      }
       if (mode === 'wifi' && data.mqtt) mqttOnline = true;
       if (data.ver) {
         currentFwVer = data.ver;
@@ -1219,9 +1229,20 @@
         return false;
       }
 
-      if (!latestNonce) {
-        alert('尚未取得控制器狀態，請先確認已連線。');
-        return false;
+      if (mode === 'ble') {
+        if (!latestNonce) {
+          alert('尚未取得控制器藍牙狀態，請先確認藍牙已連線。');
+          return false;
+        }
+      } else {
+        // 若網路剛好在斷線重連中或剛打開 App 還沒拿到驗證碼：自動暫存這筆指令 4.5 秒並立刻觸發連線，連上就自動補送！
+        if (!mqttClient || !mqttClient.connected || !latestNonce) {
+          queuedOfflineCmd = { cmd, extra, expiresAt: Date.now() + 4500 };
+          $('eventText').textContent = '⏳ 正在自動連線並補送指令...';
+          if (!mqttClient || !mqttClient.connected) connectMqtt();
+          else mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
+          return true;
+        }
       }
 
       if (!isRetry) {
@@ -1241,11 +1262,26 @@
           return true;
         } catch (e) { alert('藍牙送出失敗：' + e.message); return false; }
       } else {
-        if (!mqttClient || !mqttClient.connected) {
-          alert('Wi-Fi 雲端尚未連線，若網路不通請切換上方【🔵 藍牙備援】！');
-          return false;
-        }
+        const sentAt = Date.now();
+        $('eventText').textContent = isRetry ? '⏳ 重新確認指令送出中...' : '⏳ 指令傳送至鐵捲門中...';
         mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, payload, { qos: 1 });
+
+        if (!isRetry) {
+          if (cmdAckTimer) clearTimeout(cmdAckTimer);
+          cmdAckTimer = setTimeout(() => {
+            if (mode !== 'wifi' || lastStatusAt >= sentAt) return;
+            // 若 1.8 秒沒收到車庫回覆，自動重連/補 PING 並重試一次 (因 Nonce 防重放保護，絕不會重複執行！)
+            if (pendingRetry && !pendingRetry.retried && mqttClient && mqttClient.connected) {
+              const r = pendingRetry;
+              r.retried = true;
+              mqttClient.publish(`shutter/${appCfg.deviceId}/cmd`, JSON.stringify({ cmd: 'PING' }));
+              sendCommand(r.cmd, r.extra, true, true);
+            } else {
+              $('eventText').textContent = '⚠️ 控制器暫無回應，自動重連中（門前可切藍牙）';
+              connectMqtt();
+            }
+          }, 1800);
+        }
         return true;
       }
     }
